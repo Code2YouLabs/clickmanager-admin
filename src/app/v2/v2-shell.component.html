@@ -24,11 +24,11 @@
             @for (item of grupo.itens; track item.rota) {
               <a [routerLink]="item.rota" [queryParamsHandling]="item.rota === '/v2/empresas' ? 'preserve' : 'replace'"
                 routerLinkActive="selecionado" ariaCurrentWhenActive="page" (click)="drawer.set(false)"
-                [attr.title]="item.rota === '/v2/empresas' ? item.label : item.label + ' · Admin atual'"
-                [attr.aria-label]="item.rota === '/v2/empresas' ? item.label : item.label + ' · Admin atual'">
+                [attr.title]="item.rota.startsWith('/v2/') ? item.label : item.label + ' · Admin atual'"
+                [attr.aria-label]="item.rota.startsWith('/v2/') ? item.label : item.label + ' · Admin atual'">
                 <i-tabler [name]="item.icon" aria-hidden="true" />
                 <span class="item-nome">{{ item.label }}</span>
-                @if (item.rota !== '/v2/empresas') {
+                @if (!item.rota.startsWith('/v2/')) {
                   <i-tabler name="arrow-up-right" class="atalho" aria-hidden="true" />
                 }
               </a>
@@ -116,7 +116,10 @@
   @if (contexto.id(); as id) {
     <nav class="empresa-nav" aria-label="Navegação da empresa">
       @for (pagina of paginas; track pagina.rota) {
-        <a [routerLink]="['/v2/empresas', id, pagina.rota]" queryParamsHandling="preserve"
+        @if (pagina.rota === 'modulos') {
+          <span class="grupo-nome">Módulos e integrações</span>
+        }
+        <a [routerLink]="['/v2/empresas', id, pagina.rota]" queryParamsHandling="merge" [queryParams]="limparSelecaoComercial"
           routerLinkActive="selecionado" ariaCurrentWhenActive="page" (click)="drawer.set(false)">
           <i-tabler [name]="pagina.icon" aria-hidden="true" /> {{ pagina.titulo }}
         </a>

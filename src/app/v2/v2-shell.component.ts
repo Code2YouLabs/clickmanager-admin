@@ -2,13 +2,13 @@ import { AsyncPipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { distinctUntilChanged, filter, map } from 'rxjs';
 import { EmpresaContexto, paginasEmpresa } from './empresa-contexto';
 import { cadastro, rotulo, tipos } from './empresa.model';
+import { PainelLateral } from './painel-lateral';
 import { TrocarEmpresaComponent } from './trocar-empresa.component';
 import { AuthService } from '../services/auth.service';
 import { DesignSystemIconsModule } from '../shared/design-system-icons.module';
@@ -26,7 +26,7 @@ export class V2ShellComponent {
   protected readonly auth = inject(AuthService);
   protected readonly contexto = inject(EmpresaContexto);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
+  private readonly painel = inject(PainelLateral);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly acionador = viewChild<ElementRef<HTMLButtonElement>>('acionador');
@@ -39,6 +39,8 @@ export class V2ShellComponent {
   protected readonly compact = computed(() => this.contexto.ativo() || this.preferenciaCompacta());
   protected readonly contextualOculto = signal(false);
   protected readonly paginas = paginasEmpresa;
+  protected readonly limparSelecaoComercial = { com_registro: null, com_pagina: null };
+
   protected readonly rotulo = rotulo;
   protected readonly cadastro = cadastro;
   protected readonly tipos = tipos;
@@ -53,9 +55,12 @@ export class V2ShellComponent {
       { label: 'Atividades', rota: '/atividades', icon: 'timeline' },
     ] },
     { nome: 'Comercial', itens: [
-      { label: 'Planos', rota: '/planos', icon: 'credit-card' },
-      { label: 'Cupons e benefícios', rota: '/cupons', icon: 'ticket' },
-      { label: 'Pagamentos', rota: '/pagamentos', icon: 'receipt-2' },
+      { label: 'Visão comercial', rota: '/v2/comercial', icon: 'layout-dashboard' },
+      { label: 'Experimentação', rota: '/v2/experimentacao', icon: 'sparkles' },
+      { label: 'Planos', rota: '/v2/planos', icon: 'credit-card' },
+      { label: 'Contratações', rota: '/v2/contratacoes', icon: 'file-description' },
+      { label: 'Pagamentos', rota: '/v2/pagamentos', icon: 'receipt-2' },
+      { label: 'Cupons e benefícios', rota: '/v2/beneficios', icon: 'ticket' },
     ] },
     { nome: 'Administração', itens: [
       { label: 'Administradores', rota: '/administradores', icon: 'users' },
@@ -124,14 +129,11 @@ export class V2ShellComponent {
         return;
       }
     }
-    this.dialog.open<TrocarEmpresaComponent, number, number>(TrocarEmpresaComponent, {
-      data: id, width: '480px', maxWidth: 'calc(100vw - 24px)', autoFocus: 'input',
-      restoreFocus: !veioDaGaveta,
-    }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(destino => {
+    this.painel.abrir<TrocarEmpresaComponent, number, number>(TrocarEmpresaComponent, { data: id }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(destino => {
       this.trocaAberta = false;
       if (veioDaGaveta) (this.trocaMobile() ?? this.acionador())?.nativeElement.focus();
       if (!destino || this.contexto.id() !== id) return;
-      void this.router.navigate(['/v2/empresas', destino, this.contexto.pagina().rota], { queryParamsHandling: 'preserve' });
+      void this.router.navigate(['/v2/empresas', destino, this.contexto.pagina().rota], { queryParamsHandling: 'merge', queryParams: this.limparSelecaoComercial });
     });
   }
 

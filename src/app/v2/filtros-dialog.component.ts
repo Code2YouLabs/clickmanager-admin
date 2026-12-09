@@ -11,9 +11,9 @@ import { dimensoesFiltro, ChaveFiltro, Filtros } from './empresa.model';
   imports: [FormsModule, KeyValuePipe, PainelLateralComponent, MatButtonModule],
   template: `
     <app-v2-painel-lateral titulo="Filtros de empresas">
-      <form id="v2-form-filtros" class="campos" (ngSubmit)="dialog.close(filtros())">
+      <form id="v2-form-filtros" class="v2-painel-formulario" (ngSubmit)="dialog.close(filtros())">
         @for (filtro of opcoes; track filtro.chave) {
-          <label>
+          <label class="v2-painel-campo">
             {{ filtro.label }}
             <select [ngModel]="filtros()[filtro.chave] || ''" [name]="filtro.chave" [attr.name]="filtro.chave"
               (ngModelChange)="alterar(filtro.chave, $event)"
@@ -26,20 +26,13 @@ import { dimensoesFiltro, ChaveFiltro, Filtros } from './empresa.model';
           </label>
         }
       </form>
-      <div painel-rodape class="acoes">
+      <ng-container painel-rodape>
         <button mat-button type="button" (click)="filtros.set({})">Limpar</button>
         <button mat-flat-button type="submit" form="v2-form-filtros">Aplicar filtros</button>
-      </div>
+      </ng-container>
     </app-v2-painel-lateral>
   `,
-  styles: `
-    :host { display: block; height: 100%; }
-    .campos { display: grid; gap: 14px; }
-    .acoes { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
-    .acoes button { min-height: 44px; }
-    label { display: grid; gap: 5px; font-size: .83rem; font-weight: 600; }
-    select { min-height: 38px; width: 100%; border: 1px solid var(--admin-input-border); border-radius: 6px; padding-inline: 8px; color: var(--admin-text); background: var(--admin-surface); font: inherit; }
-  `,
+
 })
 export class FiltrosDialogComponent {
   protected readonly dialog = inject(MatDialogRef<FiltrosDialogComponent, Filtros>);

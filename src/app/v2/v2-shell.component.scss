@@ -174,7 +174,7 @@ i-tabler {
   .marca { justify-content: center; padding-inline: 10px; }
   .marca a { width: 32px; }
   .marca img { width: 154px; }
-  .grupo-nome, .item-nome, .atalho { display: none; }
+  .lateral :is(.grupo-nome, .item-nome, .atalho) { display: none; }
   .lateral nav a { justify-content: center; padding-inline: 0; }
   .grupo + .grupo { padding-top: 9px; margin-top: 9px; border-top: 1px solid var(--admin-shell-border); }
 
@@ -266,6 +266,7 @@ mat-sidenav-content {
 }
 
 .empresa-nav { padding: 10px; }
+.empresa-nav .grupo-nome { margin-top: 12px; color: var(--admin-company-muted); }
 .empresa-nav a { color: var(--admin-shell-text); font-weight: 600; }
 
 .contextual :is(a, button):hover,

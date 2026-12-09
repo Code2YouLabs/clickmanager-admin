@@ -8,6 +8,8 @@ Angular independente do ERP dos clientes e consome as rotas administrativas do
 
 O [AGENTS.md](AGENTS.md) reúne as instruções permanentes do repositório e aponta para os padrões vigentes de arquitetura, design, componentes e validação. Os [relatórios de recortes](docs/admin-v2) registram a evolução e as evidências.
 
+Tarefas de interface seguem a [skill oficial do Admin](.agents/skills/clickmanager-admin-design/SKILL.md). Ao iniciar pela pasta pai, leia o AGENTS.md do Admin e abra a skill pelo link se necessário. [Registro da consolidação](docs/admin-v2/admin-skill-oficial.md)
+
 ## Documentação do ecossistema
 
 A documentação geral da arquitetura, infraestrutura, ambiente local e operação

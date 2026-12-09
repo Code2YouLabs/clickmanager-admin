@@ -86,8 +86,7 @@ export class AdminPagamentosService {
       ...this.mapResumo(raw),
       assinaturaInicio: raw?.['assinaturaInicio'] != null ? String(raw['assinaturaInicio']) : null,
       assinaturaFim: raw?.['assinaturaFim'] != null ? String(raw['assinaturaFim']) : null,
-      proximoCobrancaEm: raw?.['proximoCobrancaEm'] != null ? String(raw['proximoCobrancaEm']) : null,
-      payloadJson: raw?.['payloadJson'] != null ? String(raw['payloadJson']) : null
+      proximoCobrancaEm: raw?.['proximoCobrancaEm'] != null ? String(raw['proximoCobrancaEm']) : null
     };
   }
 }

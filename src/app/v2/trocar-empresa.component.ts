@@ -1,18 +1,18 @@
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { BehaviorSubject, switchMap } from 'rxjs';
 import { Consulta, rotulo, tipos } from './empresa.model';
 import { carregar, EmpresasApi } from './empresas.api';
+import { PainelLateralComponent } from './painel-lateral';
 import { V2Busca, V2Estado, mensagemErro } from './v2-ui';
 
 @Component({
   selector: 'app-v2-trocar-empresa',
-  imports: [MatDialogModule, MatButtonModule, V2Busca, V2Estado],
+  imports: [PainelLateralComponent, MatButtonModule, V2Busca, V2Estado],
   template: `
-    <h2 mat-dialog-title>Trocar empresa</h2>
-    <mat-dialog-content>
+    <app-v2-painel-lateral titulo="Trocar empresa">
       <app-v2-busca [valor]="consulta.value.busca" (enviar)="buscar($event)" />
       @let estado = lista();
       @switch (estado.estado) {
@@ -43,8 +43,8 @@ import { V2Busca, V2Estado, mensagemErro } from './v2-ui';
           }
         }
       }
-    </mat-dialog-content>
-    <mat-dialog-actions align="end"><button type="button" mat-button mat-dialog-close>Cancelar</button></mat-dialog-actions>
+      <button painel-rodape type="button" mat-button (click)="dialog.close()">Cancelar</button>
+    </app-v2-painel-lateral>
   `,
   styles: `
     ul { list-style: none; padding: 0; margin: 12px 0 0; }

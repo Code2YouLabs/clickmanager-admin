@@ -22,16 +22,31 @@ Use a escala e densidade da tela vizinha. As seções V2 usam borda de 1 px, rai
 
 ## Composição
 
-- Diretório. Título compacto, indicadores respaldados pelo contrato, pesquisa explícita, painel lateral para filtros, lista e paginação. Carregamento, vazio e erro têm texto próprio. O link do nome mantém Enter, nova aba e foco visível. Cliques em controles e seleção de texto não abrem a linha.
+- Página. O cabeçalho compartilhado apresenta título, contexto e ações, com indicadores abaixo quando previstos. O diretório de Empresas é a referência de composição.
+- Diretório. Use a lista compartilhada com pesquisa explícita e painel lateral para filtros. Empresas usa o paginador no desktop e **Ver mais** no celular, conforme o carregamento progressivo do ClickManager App. Carregamento, vazio e erro têm texto próprio. O link do nome mantém Enter, nova aba e foco visível. Cliques em controles e seleção de texto não abrem a linha.
 - Contexto. Identificação no shell, título da página, indicadores quando úteis e blocos por assunto. Use `dl` para campos informativos e largura maior para texto longo. Em leitura, mantenha o valor disponível para seleção.
 - Formulário. Use o padrão Material já aplicado pela área. Associe rótulos e erros, diferencie envio de erro e mantenha ação sensível identificada. Reutilize os componentes e fluxos do [catálogo](componentes.md).
 - Feedback. Mostre progresso de configuração com percentual, contagem e `progress` nativo. Mostre erro local com nova tentativa quando aplicável e preserve feedback após ação. Toda métrica, estado, ação e rótulo precisa de finalidade na operação.
-- Referências de design externas ajudam na hierarquia, densidade, texto, foco e revisão visual. Preserve o tema, a marca, os ícones, o shell e os contratos quando aplicar essas referências.
+- A [skill oficial](../../.agents/skills/clickmanager-admin-design/SKILL.md) orienta o processo de interface. Consulte o [AGENTS.md](../../AGENTS.md) para a regra de uso de referências externas.
 
 ## Responsividade e acessibilidade
 
-O shell muda para gaveta até 900 px. Diretório e tabela compactam a partir de 760 px para baixo. A faixa usa largura disponível para mudar de seis para três colunas no diretório a até 900 px de contêiner e de quatro para duas na visão contextual a até 650 px. O diretório compacto usa duas colunas. As seções contextuais passam para uma coluna a até 690 px de contêiner e os campos usam duas colunas a até 440 px. O shell ainda compacta elementos da conta a até 480 px. [Shell](../../src/app/v2/v2-shell.component.scss) · [Tabela](../../src/app/v2/v2-ui.ts) · [Indicadores](../../src/app/v2/v2-indicadores.ts) · [Seções](../../src/app/v2/empresa-secoes.scss)
+O shell muda para gaveta até 900 px. Diretório e lista compactam a partir de 760 px para baixo. A faixa de indicadores usa largura disponível para mudar de seis para três colunas no diretório a até 900 px de contêiner e de quatro para duas na visão contextual a até 650 px. A lista compacta usa duas colunas. As seções contextuais passam para uma coluna a até 690 px de contêiner e os campos usam duas colunas a até 440 px. O shell ainda compacta elementos da conta a até 480 px. [Shell](../../src/app/v2/v2-shell.component.scss) · [Cabeçalho](../../src/app/v2/v2-cabecalho-pagina.ts) · [Lista](../../src/app/v2/v2-lista.ts) · [Indicadores](../../src/app/v2/v2-indicadores.ts) · [Seções](../../src/app/v2/empresa-secoes.scss)
 
 Confira a largura útil com menu expandido e recolhido, zoom, teclado, toque, foco restaurado, Escape, barras de rolagem e textos longos. Mantenha ativos os controles essenciais em todos os tamanhos e deixe áreas de toque proporcionais. A abertura deve funcionar por controles acessíveis sem depender de hover, gesto exclusivo ou cor. Use o foco visível das superfícies claras, os estilos do shell escuro e `prefers-reduced-motion` onde há movimento. A validação visual guiada fica em [Validação](validacao.md).
+
+## Núcleo comercial
+
+As nove rotas de [gestão comercial](../../src/app/v2/v2.routes.ts) seguem a composição de Empresas. Nas rotas de uma empresa, o [contexto](../../src/app/v2/contexto.component.html) fornece o cabeçalho único. Todas as listagens usam `V2Lista`, com as mesmas regras de tipografia, células, badges e interação de linha.
+
+| Páginas | Ferramentas e detalhes |
+|---|---|
+| Experimentação | Política vigente no resumo do cabeçalho, com ação compacta de edição. Busca por nome ou número da empresa e filtros em painel lateral. Revisão e publicação da política no painel de edição. A linha leva ao acesso da empresa. |
+| Planos e Cupons e benefícios | Ação compacta de cadastro no cabeçalho, busca por nome ou código e filtros em painel lateral. Cadastro, edição e alteração de disponibilidade em painel lateral. Planos disponíveis aparecem primeiro. |
+| Contratações e Pagamentos, globais e por empresa | Filtros compartilhados no painel lateral. Os links abrem o detalhe em painel no contexto da empresa e continuam aceitando Enter, nova aba e URL direta. |
+| Acesso e concessões | Busca e filtros no histórico. Cadastro, detalhe e revisão de revogação em painel lateral. |
+| Benefícios por empresa | A linha abre o detalhe em painel lateral com os dados já presentes na listagem. |
+
+No desktop, informe à lista o tamanho de página e as opções 10, 20, 50 e 100. Exiba o total apenas quando o contrato o fornecer ou a última página permitir calculá-lo. No celular, **Ver mais** acumula lotes sob demanda. Use `V2Busca` quando existir pesquisa no servidor e `V2FerramentasFiltro` quando o contrato aceitar filtros. Os painéis mantêm título, corpo rolável, rodapé com ações e retorno de foco.
 
 [Evolução da identidade](../admin-v2/admin-identidade-visual-recorte-1-0.md) · [Composição e evidências 1.1.2](../admin-v2/admin-v2-acabamento-recorte-1-1-2.md)

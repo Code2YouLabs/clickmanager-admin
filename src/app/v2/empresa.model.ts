@@ -1,3 +1,4 @@
+import { GrupoComercial, gruposComerciais } from './comercial/grupos-comerciais';
 import { ParamMap, Params } from '@angular/router';
 
 export const cadastro = { ATIVA: 'Ativa', INATIVA: 'Inativa', NAO_DETERMINADA: 'Não determinada' };
@@ -19,6 +20,7 @@ export const recencia = {
 export const tipos = { GRAFICA: 'Gráfica', DEPOSITO: 'Depósito' };
 
 export const dimensoesFiltro = [
+  { chave: 'grupoComercial', label: 'Carteira comercial', opcoes: gruposComerciais },
   { chave: 'situacaoCadastral', label: 'Situação cadastral', opcoes: cadastro },
   { chave: 'situacaoAssinatura', label: 'Estado da assinatura', opcoes: assinaturas },
   { chave: 'semAssinatura', label: 'Presença de assinatura', opcoes: { true: 'Sem assinatura', false: 'Com assinatura' } },
@@ -99,6 +101,7 @@ export interface Dimensoes {
 }
 
 export interface Empresa {
+  gruposComerciais?: GrupoComercial[] | null;
   id: number;
   nome: string;
   cidade: string | null;

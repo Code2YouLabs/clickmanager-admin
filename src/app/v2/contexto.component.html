@@ -1,10 +1,7 @@
 @let recurso = contexto.detalhe();
-<header class="cabecalho">
-  @if (contexto.empresa(); as empresa) {
-    <p class="referencia">Empresas <span aria-hidden="true">/</span> {{ empresa.nome }}</p>
-  }
-  <h1>{{ contexto.pagina().titulo }}</h1>
-</header>
+@let empresa = contexto.empresa();
+<app-v2-cabecalho-pagina [titulo]="contexto.pagina().titulo"
+  [contexto]="empresa ? 'Empresas / ' + empresa.nome : ''" [ocultarContextoCompacto]="true" />
 @switch (recurso.estado) {
   @case ('carregando') {
     <div class="estado"><app-v2-estado titulo="Carregando empresa…"

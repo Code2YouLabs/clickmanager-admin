@@ -52,6 +52,8 @@ Use `ApiService` e um cliente tipado de domínio. Confirme os DTOs e endpoints n
 | Usuários habilitados | Contagem de contas habilitadas. Usuários ativos no mês exigem outra fonte. |
 | Recência de eventos | Faixa e data do último evento conhecido. Engajamento operacional exige evidência própria. |
 
+Para a evolução comercial, consulte o [guia de consumo do Admin](../admin-v2/admin-comercial-recorte-1-2-0-1.md). Ele aponta para as regras e a Definition of Done mantidas no Backend.
+
 Diferencie ausência, estado não determinado, não aplicável e zero. Os totais de dimensões diferentes podem se referir às mesmas empresas. Conserve o valor original recebido e aplique formatação apenas na UI.
 
 ## Segurança administrativa

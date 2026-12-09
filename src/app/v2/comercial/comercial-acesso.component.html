@@ -1,0 +1,83 @@
+@let resultado = acesso();
+@if (resultado?.estado === 'carregando' || !resultado) { <app-v2-estado titulo="Carregando acesso…" /> }
+@if (resultado?.estado === 'erro') {
+  <app-v2-estado titulo="Diagnóstico indisponível" [descricao]="erro(resultado.status)" [erro]="true"
+    [repetir]="resultado.status !== 401 && resultado.status !== 403" (tentativa)="atualizar()" />
+}
+@if (resultado?.estado === 'pronto') {
+  @let resumo = resultado.dados;
+  @let decisao = resumo.acesso.decisao;
+  <div class="grade">
+    <app-v2-secao titulo="Acesso comercial">
+      <app-v2-badge [texto]="estados[decisao.estado] ?? 'Indeterminado'"
+        [tom]="decisao.estado === 'REGULAR' ? 'positivo' : 'atencao'" />
+      <dl>
+        <div><dt>Origens</dt><dd>
+          @for (origem of decisao.origens; track origem; let ultimo = $last) { {{ nomesOrigens[origem] ?? origem }}{{ ultimo ? '' : ', ' }} }
+          @empty { Sem origem vigente }
+        </dd></div>
+        <div><dt>Último dia regular</dt><dd>{{ data(decisao.ultimoDiaRegular) }}</dd></div>
+        <div><dt>Último dia tolerado</dt><dd>{{ data(decisao.ultimoDiaTolerado) }}</dd></div>
+        <div><dt>Bloqueio previsto</dt><dd>{{ data(decisao.proximoBloqueio) }}</dd></div>
+        @if (decisao.ultimoDiaRegular) { <div><dt>{{ decisao.diasParaVencer < 0 ? 'Dias após o vencimento regular' : 'Dias até o vencimento regular' }}</dt>
+          <dd>{{ decisao.diasParaVencer < 0 ? -decisao.diasParaVencer : decisao.diasParaVencer }}</dd></div> }
+        @if (decisao.motivo) { <div><dt>Motivo</dt><dd>{{ motivos[decisao.motivo] ?? 'Indeterminado' }}</dd></div> }
+        <div><dt>Proveniência</dt><dd>{{ resumo.acesso.possuiLegadoNaoConciliado ? 'Legado pendente de conciliação' :
+          resumo.acesso.possuiLegado ? 'Com origem legada identificada' : 'Sem registro legado' }}</dd></div>
+      </dl>
+    </app-v2-secao>
+    <app-v2-secao titulo="Experimentação">
+      @if (resumo.experimentacao; as trial) {
+        <dl>
+          <div><dt>Início</dt><dd>{{ data(trial.inicio) }}</dd></div>
+          <div><dt>Fim exclusivo</dt><dd>{{ data(trial.fimExclusivo) }}</dd></div>
+          <div><dt>Tolerância original</dt><dd>{{ trial.tolerancia }} dias</dd></div>
+          <div><dt>Política aplicada</dt><dd>{{ trial.politicaId ? 'Revisão ' + trial.politicaId : 'Origem legada' }}</dd></div>
+          <div><dt>Conversão paga</dt><dd>{{ trial.convertidaComPagamento ? 'Registrada' : 'Sem registro' }}</dd></div>
+        </dl>
+      } @else { <p>Sem experimentação registrada no núcleo.</p> }
+      <a routerLink="../contratacoes" queryParamsHandling="preserve">Consultar contratações</a>
+    </app-v2-secao>
+  </div>
+}
+@let historico = lista();
+@let dados = historico?.estado === 'pronto' ? historico.dados : null;
+<app-v2-lista rotulo="Histórico de concessões" [colunas]="colunas" [celula]="celula"
+  [linhas]="dados?.itens ?? null" [pagina]="dados?.pagina ?? 0"
+  [total]="dados?.totalItens ?? null" [tamanho]="dados?.tamanho ?? 20" [tamanhos]="tamanhos"
+  [temProxima]="dados?.temProxima ?? null" [progressoMobile]="dados?.progressoMobile ?? null"
+  (paginar)="paginarComTotal($event)" (carregarMais)="pedirMais.next()" (reiniciar)="atualizar()">
+  <div lista-ferramenta class="cabecalho-historico">
+    <strong>Histórico de concessões</strong>
+    @if (resultado?.estado === 'pronto' && !resultado.dados.acesso.possuiLegadoNaoConciliado) {
+      <button mat-flat-button type="button" (click)="abrir()">Nova concessão</button>
+    } @else if (resultado?.estado === 'pronto') {
+      <small>Conciliação necessária antes de conceder dias.</small>
+    }
+  </div>
+  <app-v2-busca lista-ferramenta class="busca-diretorio" rotulo="Buscar concessão" placeholder="Motivo, observação ou número"
+    [valor]="busca()" [limite]="200" (enviar)="buscar($event)" />
+  <app-v2-ferramentas-filtro lista-ferramenta [quantidade]="quantidadeFiltros()"
+    [mostrarLimpar]="!!(busca() || quantidadeFiltros())" (filtrar)="filtrar()" (limpar)="limpar()" />
+  <ng-container lista-estado>
+    @if (!historico || historico.estado === 'carregando') { <app-v2-estado titulo="Carregando concessões…" /> }
+    @else if (historico.estado === 'erro') {
+      <app-v2-estado titulo="Histórico indisponível" [descricao]="erro(historico.status)" [erro]="true"
+        [repetir]="historico.status !== 401 && historico.status !== 403" (tentativa)="atualizar()" />
+    } @else if (!historico.dados.itens.length) {
+      <app-v2-estado titulo="Nenhuma concessão nesta página" [descricao]="busca() || quantidadeFiltros() ? 'Revise a busca ou os filtros.' : ''" />
+      @if (historico.dados.pagina && historico.dados.totalItens == null) { <button mat-button type="button" (click)="paginar(historico.dados.pagina - 1)">Página anterior</button> }
+    }
+  </ng-container>
+</app-v2-lista>
+<ng-template #celula let-linha let-coluna="coluna">
+  @switch (coluna) {
+    @case ('motivo') { <a data-v2-linha [routerLink]="[]" [queryParams]="{com_registro: linha.id}" queryParamsHandling="merge">{{ linha.motivo }}</a> }
+    @case ('datas') {
+      <strong>{{ data(linha.inicio) }} – {{ data(linha.fimExclusivo) }}</strong>
+      <span data-v2-detalhe>Fim exclusivo</span>
+    }
+    @case ('ator') { #{{ linha.administradorId }} }
+    @case ('estado') { <app-v2-badge [texto]="linha.revogadaEm ? 'Revogada' : 'Registrada'" /> }
+  }
+</ng-template>

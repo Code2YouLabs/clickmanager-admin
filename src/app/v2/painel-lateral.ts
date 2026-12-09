@@ -5,15 +5,18 @@ import { MatDialog, MatDialogConfig, MatDialogModule } from '@angular/material/d
 import { fromEvent, merge, take, takeUntil } from 'rxjs';
 import { DesignSystemIconsModule } from '../shared/design-system-icons.module';
 
+type ConfigPainel<D> = Omit<MatDialogConfig<D>, 'width' | 'maxWidth' | 'height' | 'maxHeight' | 'position'>
+  & { largura?: 'padrao' | 'amplo' };
+
 @Injectable({ providedIn: 'root' })
 export class PainelLateral {
   private readonly dialog = inject(MatDialog);
   private readonly document = inject(DOCUMENT);
 
-  abrir<T, D, R>(conteudo: ComponentType<T>, config: MatDialogConfig<D> = {}) {
+  abrir<T, D, R>(conteudo: ComponentType<T>, { largura = 'padrao', ...config }: ConfigPainel<D> = {}) {
     const janela = this.document.defaultView;
     const movimentoReduzido = janela?.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const width = 'min(400px, 100%)';
+    const width = largura === 'amplo' ? 'min(560px, 100%)' : 'min(432px, 100%)';
     const ref = this.dialog.open<T, D, R>(conteudo, {
       ...config,
       width, maxWidth: '100%',
@@ -48,8 +51,11 @@ export class PainelLateral {
   template: `
     <div class="v2-painel-layout">
       <header class="v2-painel-cabecalho">
-        <h2 mat-dialog-title>{{ titulo() }}</h2>
-        <button type="button" mat-dialog-close aria-label="Fechar painel" title="Fechar painel">
+        <div class="v2-painel-identificacao">
+          <h2 mat-dialog-title>{{ titulo() }}</h2>
+          @if (contexto()) { <p>{{ contexto() }}</p> }
+        </div>
+        <button type="button" mat-dialog-close [disabled]="fechamentoBloqueado()" aria-label="Fechar painel" title="Fechar painel">
           <i-tabler name="x" aria-hidden="true" />
         </button>
       </header>
@@ -61,4 +67,6 @@ export class PainelLateral {
 })
 export class PainelLateralComponent {
   readonly titulo = input.required<string>();
+  readonly contexto = input('');
+  readonly fechamentoBloqueado = input(false);
 }

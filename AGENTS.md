@@ -24,8 +24,13 @@ Relatórios de recortes, auditorias, benchmarks e capturas registram o estado de
 | Componentes, formulários, dialogs, feedback e formatação | [Catálogo de componentes](docs/standards/componentes.md) |
 | Testes, build e homologação | [Validação](docs/standards/validacao.md) |
 
-Use skills genéricas como apoio quando o procedimento for pertinente.
-A identidade aprovada, o shell, os componentes e a semântica do Admin orientam a aplicação de qualquer sugestão visual externa.
+## Skill oficial de interface
+
+Para projetar, implementar, revisar ou validar interfaces do Admin, use exclusivamente [`$clickmanager-admin-design`](.agents/skills/clickmanager-admin-design/SKILL.md) como orientação de design. O AGENTS.md, a skill oficial e os documentos em `docs/standards/` definem os padrões do Admin. Use a skill para conduzir o processo e os guias para decidir identidade, componentes, arquitetura e validação.
+
+O uso de skills externas de design, incluindo `frontend-design`, `design-taste-frontend`, `landing-page-design` e `adapt`, exige autorização explícita do usuário. Os padrões do Admin continuam sendo a referência nessa exceção.
+
+Quando o trabalho partir do diretório pai, leia este AGENTS.md antes de agir no Admin. Abra o arquivo da skill pelo caminho acima se ela estiver fora do catálogo da sessão.
 
 ## Stack e organização
 
@@ -44,16 +49,25 @@ Deep Teal é o tema oficial. Seus papéis estão em [`_deep-teal.scss`](src/asse
 Use os tokens nas folhas de estilo dos componentes e os overrides públicos do Material ao ajustar variantes.
 Preserve a tipografia, a marca e a densidade de páginas administrativas existentes.
 
-- Comece pelo título e pelas ações reais. Indicadores precisam de fonte identificável no contrato.
-- Use `V2Tabela`, `V2Busca` e o painel lateral em diretórios compatíveis. Preserve um link nativo por registro.
+- Use [`V2CabecalhoPagina`](src/app/v2/v2-cabecalho-pagina.ts) como cabeçalho único das páginas do Admin V2. O diretório de Empresas é a referência. Informe o título, adicione contexto e ações quando úteis e projete indicadores quando houver dados identificáveis no contrato. Nas rotas de empresa, o componente contextual fornece o cabeçalho das páginas filhas.
+- Use [`V2Lista`](src/app/v2/v2-lista.ts) nas listagens do Admin V2. Projete células, ferramentas e mensagens do domínio, use `V2Busca` para busca explícita e painel lateral para filtros. Preserve um link nativo por registro navegável. Use o paginador no desktop e o modo **Ver mais** no celular quando a fonte oferecer carregamento em lotes.
+- Evolua cabeçalhos e listagens nos componentes compartilhados. Defina opções reutilizáveis para demandas recorrentes e reserve às páginas as ações, os dados e a lógica do domínio.
+- Nas páginas comerciais do V2, use o paginador e o seletor de itens por página da `V2Lista` no desktop e **Ver mais** no celular. Use `V2FerramentasFiltro` e `V2Busca` para as operações que o contrato oferece. Abra detalhes de registros em painel lateral. Confira as nove rotas no [padrão vigente do núcleo comercial](docs/standards/design-system.md#núcleo-comercial).
 - Use `V2Secao`, `V2Badge`, `V2Estado`, `V2Indicadores` e `V2Progresso` conforme o catálogo.
 - Agrupe dados de leitura em seções com altura natural. Use `dl`, `dt` e `dd` quando os campos descrevem um objeto.
 - Reutilize os ícones do registro Tabler. Verifique usos estáticos e dinâmicos com `npm run check:icons`.
+- No Admin V2, use `PainelLateral` e `app-v2-painel-lateral` para fluxos sobre a página, incluindo formulários, filtros e confirmações. Mantenha a revisão e a confirmação no mesmo painel. Use cabeçalho Deep Teal com título, contexto quando necessário e botão de fechar. Reserve o corpo rolável para conteúdo e campos. Mantenha o rodapé fixo com ações secundárias antes de uma única ação principal. Preserve o retorno do foco ao fechar e evite modais centralizados nas telas novas ou revisadas.
 - Em formulários, preserve rótulos, validação, indicação de envio, feedback e confirmação de operações sensíveis conforme o contrato.
 - Mantenha informações essenciais e ações no celular. Decida o número de colunas pela largura útil com os menus abertos.
 - Verifique foco visível, contraste, teclado, rótulos acessíveis, alvos de toque e movimento reduzido quando aplicável.
 - Evite depender de hover ou cor para comunicar ação e estado. Em elementos expansíveis, exponha o estado ao leitor de tela.
 - Permita a leitura de nomes, endereços, e-mails e valores longos. Confira quebra e largura mínima dos filhos de grid e flex.
+
+### Reutilização de componentes visuais
+
+- Consulte o [catálogo oficial](docs/standards/componentes.md) antes de implementar uma interação visual. Priorize o componente existente e evolua sua API de forma compatível quando houver necessidade recorrente.
+- As páginas compõem os componentes e definem dados e navegação. Use tokens Deep Teal, controles Angular Material e estados oficiais. Evite padrões de apresentação isolados e variantes de cor ou estilo arbitrárias.
+- Um novo componente reutilizável precisa de responsabilidade visual não atendida e uso concreto além da tela que o motivou. Registre o componente no catálogo e valide os consumidores existentes ao criar ou alterar um componente compartilhado.
 
 ## Navegação e contexto empresarial
 

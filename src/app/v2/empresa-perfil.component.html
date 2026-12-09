@@ -44,7 +44,7 @@
         }
       </app-v2-secao>
     } @else {
-      <app-v2-secao titulo="Assinatura">
+      <app-v2-secao titulo="Assinatura legada">
         @if (dimensoes?.assinatura; as assinatura) {
           <dl>
             <div><dt>Estado gravado</dt><dd>{{ rotulo(assinaturas, assinatura.status) }}</dd></div>
@@ -61,6 +61,47 @@
           </dl>
         } @else { <p>{{ dimensoes ? 'Sem assinatura cadastrada.' : 'Assinatura não determinada.' }}</p> }
         <p class="nota">Situação financeira: não determinada.</p>
+      </app-v2-secao>
+      <app-v2-secao titulo="Núcleo comercial">
+        @let consulta = resumoComercial();
+        @if (consulta?.estado === 'pronto') {
+          <dl>
+            @let acesso = consulta.dados.acesso.decisao.estado;
+            <div><dt>Acesso atual</dt><dd><app-v2-badge [texto]="estadosAcesso[acesso] ?? 'Indeterminado'"
+              [tom]="acesso === 'REGULAR' ? 'positivo' : acesso === 'TOLERANCIA' || acesso === 'BLOQUEADO' ? 'atencao' : 'neutro'" /></dd></div>
+            <div><dt>Experimentação</dt><dd>{{ consulta.dados.experimentacao ? 'Válida até ' + ultimoDiaTrial(consulta.dados.experimentacao.fimExclusivo) : 'Sem registro' }}</dd></div>
+            <div><dt>Origens da cobertura</dt><dd>
+              @for (origem of consulta.dados.acesso.decisao.origens; track origem) {
+                {{ origens[origem] || origem }}{{ $last ? '' : ', ' }}
+              } @empty { Sem cobertura no núcleo }
+            </dd></div>
+            @if (consulta.dados.acesso.decisao.ultimoDiaRegular; as fim) {
+              <div><dt>Último dia regular</dt><dd>{{ dataCivil(fim) }}</dd></div>
+            }
+            @if (consulta.dados.ultimaContratacao; as contrato) {
+              <div><dt>Última contratação</dt><dd>{{ contrato.compra?.oferta?.nome || origens[contrato.origem] || contrato.origem }}
+                · {{ fasesCompra[contrato.fase] || contrato.fase }}</dd></div>
+            }
+            <div><dt>Última compra registrada</dt><dd>{{ consulta.dados.ultimaCompra ? (estadosFinanceiros[consulta.dados.ultimaCompra.estado] || consulta.dados.ultimaCompra.estado) : 'Sem registro no núcleo' }}</dd></div>
+            @if (!consulta.dados.jornadaHabilitada) {
+              <div><dt>Fase de ativação</dt><dd>Jornada comercial desativada</dd></div>
+            }
+            @if (consulta.dados.requerConciliacao && !consulta.dados.acesso.possuiLegadoNaoConciliado) {
+              <div><dt>Conciliação</dt><dd><app-v2-badge texto="Compra em conciliação" tom="atencao" /></dd></div>
+            }
+            @if (consulta.dados.acesso.possuiLegadoNaoConciliado) {
+              <div><dt>Proveniência</dt><dd><app-v2-badge texto="Legado pendente de conciliação" tom="atencao" /></dd></div>
+            }
+          </dl>
+        } @else {
+          <p>{{ consulta?.estado === 'erro' ? 'Diagnóstico comercial indisponível.' : 'Carregando diagnóstico comercial…' }}</p>
+        }
+        <nav class="atalhos-comerciais" aria-label="Consultas comerciais">
+          <a class="atalho-secao" routerLink="../acesso" queryParamsHandling="preserve">Acesso e concessões</a>
+          <a class="atalho-secao" routerLink="../contratacoes" queryParamsHandling="preserve">Contratações</a>
+          <a class="atalho-secao" routerLink="../pagamentos" queryParamsHandling="preserve">Pagamentos</a>
+          <a class="atalho-secao" routerLink="../beneficios" queryParamsHandling="preserve">Benefícios</a>
+        </nav>
       </app-v2-secao>
       <app-v2-secao titulo="Adoção e configuração">
         @if (dimensoes?.configuracao; as configuracao) {

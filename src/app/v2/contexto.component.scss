@@ -1,25 +1,7 @@
 :host { display: grid; gap: 16px; min-width: 0; }
-.cabecalho { min-width: 0; }
-.referencia {
-  margin: 0 0 4px;
-  color: var(--admin-text-secondary);
-  font-size: .82rem;
-  overflow-wrap: anywhere;
-}
-.referencia span { margin-inline: 4px; }
-h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
-  font-weight: 750;
-  letter-spacing: -.025em;
-}
 .estado {
   border: 1px solid var(--admin-border);
   border-radius: 9px;
   background: var(--admin-surface);
   min-width: 0;
-}
-@media (max-width: 900px) {
-  .referencia { display: none; }
 }

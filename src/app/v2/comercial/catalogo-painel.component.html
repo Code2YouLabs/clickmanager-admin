@@ -1,0 +1,61 @@
+<app-v2-painel-lateral [titulo]="titulo" [contexto]="data.atual?.nome ?? ''" [fechamentoBloqueado]="ocupado()">
+  <form id="catalogo-v2" #form="ngForm" (ngSubmit)="form.valid && salvar()">
+    <fieldset class="v2-painel-formulario campos" [disabled]="ocupado()">
+      <label class="v2-painel-campo">Nome <input name="nome" required maxlength="150" [(ngModel)]="comum.nome"></label>
+      <label class="v2-painel-campo">Código <input name="codigo" required maxlength="100" [(ngModel)]="comum.codigo"></label>
+      <label class="v2-painel-campo linha-inteira">Descrição <textarea name="descricao" maxlength="500" rows="2" [(ngModel)]="comum.descricao"></textarea></label>
+      <label class="v2-painel-campo">Disponibilidade
+        <select name="ativo" [(ngModel)]="comum.ativo"><option [ngValue]="true">Disponível</option><option [ngValue]="false">Inativo</option></select>
+      </label>
+      @if (data.tipo === 'plano') {
+        <label class="v2-painel-campo">Período adquirido <select name="periodo" [(ngModel)]="plano.periodicidade">
+          @for (item of periodos; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
+        </select></label>
+        <label class="v2-painel-campo">Valor total <input type="number" name="preco" required min="0" step="0.01" [(ngModel)]="plano.preco"></label>
+        <label class="v2-painel-campo">Moeda <input name="moeda" required pattern="[A-Za-z]{3}" maxlength="3" [(ngModel)]="plano.moeda"></label>
+        <label class="v2-painel-campo">Dias de tolerância <input type="number" name="tolerancia" required min="0" max="90" step="1" [(ngModel)]="plano.tolerancia"></label>
+        <label class="v2-painel-campo">Ordem de exibição <input type="number" name="ordem" step="1" [(ngModel)]="plano.ordemExibicao"></label>
+        <label class="v2-painel-campo">Vantagem <input name="vantagem" maxlength="255" [(ngModel)]="plano.vantagem"></label>
+        <label class="v2-painel-campo">Destaque <input name="destaque" maxlength="120" [(ngModel)]="plano.destaque"></label>
+        <details class="linha-inteira">
+          <summary>Apresentação da oferta e referência legada</summary>
+          <div class="v2-painel-formulario campos">
+            <label class="v2-painel-campo">Limites (JSON) <textarea name="limites" [(ngModel)]="plano.limitesJson"></textarea></label>
+            <label class="v2-painel-campo">Benefícios da oferta (JSON) <textarea name="beneficios" [(ngModel)]="plano.beneficiosJson"></textarea></label>
+            <label class="v2-painel-campo">Referência legada Mercado Pago <input name="mp" maxlength="120" [(ngModel)]="plano.mercadoPagoPlanId"></label>
+          </div>
+        </details>
+      } @else {
+        <label class="v2-painel-campo">Tipo <select name="tipo" [(ngModel)]="beneficio.tipo">
+          @for (item of tipos; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }
+        </select></label>
+        @if (beneficio.tipo === 'DESCONTO_PERCENTUAL') {
+          <label class="v2-painel-campo">Percentual <input type="number" name="percentual" required min="1" max="100" step="1" [(ngModel)]="beneficio.percentual"></label>
+        }
+        @if (beneficio.tipo === 'DESCONTO_VALOR_FIXO') {
+          <label class="v2-painel-campo">Desconto (R$) <input type="number" name="fixo" required min="0.01" step="0.01" [(ngModel)]="beneficio.fixo"></label>
+        }
+        @let planos = selecaoPlanos();
+        <label class="v2-painel-campo">Plano elegível
+          <select name="plano" [(ngModel)]="beneficio.planoId" [disabled]="planos.estado !== 'pronto'">
+            <option [ngValue]="null">Todos os planos</option>
+            @if (planos.estado === 'pronto') {
+              @for (plano of planos.dados; track plano.id) { <option [ngValue]="plano.id">{{ plano.nome }}</option> }
+            }
+          </select>
+        </label>
+        @if (planos.estado === 'erro') { <p class="linha-inteira" role="alert">Não foi possível carregar os planos. Feche e tente novamente.</p> }
+        <label class="v2-painel-campo">Início da validade <input type="date" name="inicio" [(ngModel)]="beneficio.inicio"></label>
+        <label class="v2-painel-campo">Fim da validade <input type="date" name="fim" [(ngModel)]="beneficio.fim"></label>
+      }
+    </fieldset>
+  </form>
+  @if (falha(); as mensagem) { <p role="alert">{{ mensagem }}</p> }
+  <ng-container painel-rodape>
+    <button mat-button type="button" (click)="ref.close()" [disabled]="ocupado()">Cancelar</button>
+    <button mat-flat-button type="submit" form="catalogo-v2"
+      [disabled]="form.invalid || ocupado() || (data.tipo === 'beneficio' && selecaoPlanos().estado !== 'pronto')">
+      {{ ocupado() ? 'Salvando…' : 'Salvar' }}
+    </button>
+  </ng-container>
+</app-v2-painel-lateral>

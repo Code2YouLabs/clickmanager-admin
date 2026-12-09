@@ -9,6 +9,11 @@ export const paginasEmpresa = [
   { rota: 'visao-geral', titulo: 'Visão geral', icon: 'layout-dashboard' },
   { rota: 'dados', titulo: 'Dados cadastrais', icon: 'file-description' },
   { rota: 'adocao', titulo: 'Adoção', icon: 'chart-funnel' },
+  { rota: 'acesso', titulo: 'Acesso e concessões', icon: 'users' },
+  { rota: 'contratacoes', titulo: 'Contratações', icon: 'file-description' },
+  { rota: 'pagamentos', titulo: 'Pagamentos', icon: 'receipt-2' },
+  { rota: 'beneficios', titulo: 'Benefícios', icon: 'ticket' },
+  { rota: 'modulos', titulo: 'Módulos', icon: 'layout-dashboard' },
 ] as const;
 
 @Injectable()
@@ -23,7 +28,7 @@ export class EmpresaContexto {
       const empresa = this.rota.snapshot.firstChild;
       return {
         parametro: empresa?.paramMap.get('empresaId') ?? null,
-        pagina: paginasEmpresa.find(pagina => pagina.rota === empresa?.firstChild?.routeConfig?.path) ?? paginasEmpresa[0],
+        pagina: paginasEmpresa.find(pagina => pagina.rota === empresa?.firstChild?.routeConfig?.path?.split('/')[0]) ?? paginasEmpresa[0],
       };
     }),
   );
