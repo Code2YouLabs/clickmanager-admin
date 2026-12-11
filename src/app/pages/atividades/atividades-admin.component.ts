@@ -23,7 +23,7 @@ import { AdminAtividadesService } from './services/admin-atividades.service';
   styleUrl: './atividades-admin.component.scss'
 })
 export class AtividadesAdminComponent implements OnInit {
-  readonly tipoOptions: Array<AdminAtividadeTipo | 'TODOS'> = ['TODOS', 'ONBOARDING', 'ACESSO', 'DEPLOY', 'SUPORTE', 'COMERCIAL'];
+  readonly tipoOptions: Array<AdminAtividadeTipo | 'TODOS'> = ['TODOS', 'ONBOARDING', 'ACESSO', 'DEPLOY', 'SUPORTE', 'COMERCIAL', 'ACOMPANHAMENTO'];
   readonly moduloOptions: Array<AdminAtividadeModulo | 'TODOS'> = ['TODOS', 'ONBOARDING', 'SUPORTE', 'COMERCIAL', 'BILLING', 'OPERACAO'];
   readonly criticidadeOptions: Array<AdminAtividadeCriticidade | 'TODOS'> = ['TODOS', 'CRITICO', 'ATENCAO', 'INFO'];
 
@@ -113,6 +113,7 @@ export class AtividadesAdminComponent implements OnInit {
       ACESSO: 'shield-lock',
       DEPLOY: 'cloud-upload',
       SUPORTE: 'lifebuoy',
+      ACOMPANHAMENTO: 'timeline',
       COMERCIAL: 'chart-line'
     }[tipo];
   }
@@ -123,6 +124,7 @@ export class AtividadesAdminComponent implements OnInit {
       ACESSO: 'Acesso',
       DEPLOY: 'Deploy',
       SUPORTE: 'Suporte',
+      ACOMPANHAMENTO: 'Acompanhamento',
       COMERCIAL: 'Comercial'
     }[tipo];
   }

@@ -116,10 +116,13 @@
   @if (contexto.id(); as id) {
     <nav class="empresa-nav" aria-label="Navegação da empresa">
       @for (pagina of paginas; track pagina.rota) {
+        @if (pagina.rota === 'usuarios') {
+          <span class="grupo-nome">Gestão e suporte</span>
+        }
         @if (pagina.rota === 'modulos') {
           <span class="grupo-nome">Módulos e integrações</span>
         }
-        <a [routerLink]="['/v2/empresas', id, pagina.rota]" queryParamsHandling="merge" [queryParams]="limparSelecaoComercial"
+        <a [routerLink]="['/v2/empresas', id, pagina.rota]" queryParamsHandling="merge" [queryParams]="limparSelecaoContextual"
           routerLinkActive="selecionado" ariaCurrentWhenActive="page" (click)="drawer.set(false)">
           <i-tabler [name]="pagina.icon" aria-hidden="true" /> {{ pagina.titulo }}
         </a>

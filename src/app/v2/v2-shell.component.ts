@@ -39,7 +39,10 @@ export class V2ShellComponent {
   protected readonly compact = computed(() => this.contexto.ativo() || this.preferenciaCompacta());
   protected readonly contextualOculto = signal(false);
   protected readonly paginas = paginasEmpresa;
-  protected readonly limparSelecaoComercial = { com_registro: null, com_pagina: null };
+  protected readonly limparSelecaoContextual = {
+    com_registro: null, com_pagina: null, gestao_usuarios_id: null, gestao_usuarios_pagina: null,
+    gestao_chamados_id: null, gestao_chamados_pagina: null, gestao_atividades_pagina: null,
+  };
 
   protected readonly rotulo = rotulo;
   protected readonly cadastro = cadastro;
@@ -51,8 +54,8 @@ export class V2ShellComponent {
       { label: 'Dashboard', rota: '/dashboard', icon: 'layout-dashboard' },
       { label: 'Leads', rota: '/leads', icon: 'mail' },
       { label: 'Adoção', rota: '/adocao', icon: 'chart-funnel' },
-      { label: 'Chamados', rota: '/chamados', icon: 'lifebuoy' },
-      { label: 'Atividades', rota: '/atividades', icon: 'timeline' },
+      { label: 'Chamados', rota: '/v2/chamados', icon: 'lifebuoy' },
+      { label: 'Atividades', rota: '/v2/atividades', icon: 'timeline' },
     ] },
     { nome: 'Comercial', itens: [
       { label: 'Visão comercial', rota: '/v2/comercial', icon: 'layout-dashboard' },
@@ -133,7 +136,7 @@ export class V2ShellComponent {
       this.trocaAberta = false;
       if (veioDaGaveta) (this.trocaMobile() ?? this.acionador())?.nativeElement.focus();
       if (!destino || this.contexto.id() !== id) return;
-      void this.router.navigate(['/v2/empresas', destino, this.contexto.pagina().rota], { queryParamsHandling: 'merge', queryParams: this.limparSelecaoComercial });
+      void this.router.navigate(['/v2/empresas', destino, this.contexto.pagina().rota], { queryParamsHandling: 'merge', queryParams: this.limparSelecaoContextual });
     });
   }
 

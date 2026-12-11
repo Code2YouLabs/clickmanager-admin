@@ -2,6 +2,7 @@ import { DatePipe, formatDate } from '@angular/common';
 import { Component, computed, inject, LOCALE_ID } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
+import { GestaoApi } from './gestao/gestao.api';
 import { ComercialApi } from './comercial/comercial.api';
 import { dataCivil, estadosAcesso, estadosFinanceiros, fasesCompra, origens } from './comercial/comercial-formatos';
 import { carregar } from './empresas.api';
@@ -11,11 +12,11 @@ import { assinaturas, ativacao, cadastro, onboarding, recencia, rotulo, tipos } 
 import { cnpjFormatado, precoDeTabela, telefoneFormatado } from './formato-empresa';
 import { deslocarDia } from './periodo-civil';
 import { IndicadorV2, V2Indicadores, V2Progresso } from './v2-indicadores';
-import { V2Badge, V2Secao } from './v2-ui';
+import { V2Badge, V2Estado, V2Secao } from './v2-ui';
 
 @Component({
   selector: 'app-v2-empresa-perfil',
-  imports: [V2Secao, V2Badge, V2Indicadores, V2Progresso, DatePipe, RouterLink],
+  imports: [V2Secao, V2Badge, V2Estado, V2Indicadores, V2Progresso, DatePipe, RouterLink],
   templateUrl: './empresa-perfil.component.html',
   styleUrl: './empresa-secoes.scss',
 })
@@ -24,6 +25,10 @@ export class EmpresaPerfilComponent {
   protected readonly contexto = inject(EmpresaContexto);
   protected readonly cadastral = inject(ActivatedRoute).snapshot.data['cadastral'] === true;
   private readonly comercial = inject(ComercialApi);
+  private readonly gestao = inject(GestaoApi);
+  protected readonly resumoGestao = toSignal(toObservable(this.contexto.id).pipe(
+    switchMap(id => !this.cadastral && id ? carregar(this.gestao.resumo(id)) : of(null)),
+  ), { initialValue: null });
   protected readonly resumoComercial = toSignal(toObservable(this.contexto.id).pipe(
     switchMap(id => !this.cadastral && id ? carregar(this.comercial.visaoEmpresa(id)) : of(null)),
   ), { initialValue: null });

@@ -7,6 +7,28 @@
       <app-v2-indicadores [itens]="indicadores()" />
     </section>
   }
+  @if (!cadastral) {
+    <app-v2-secao titulo="Gestão e suporte">
+      @let gestao = resumoGestao();
+      @if (gestao?.estado === 'pronto') {
+        <dl>
+          <div><dt>Chamados em aberto</dt><dd><a routerLink="../chamados" queryParamsHandling="merge"
+            [queryParams]="{ gestao_chamados_status: 'ABERTO', gestao_chamados_pagina: null, gestao_chamados_id: null }">{{ gestao.dados.chamadosAbertos }}</a></dd></div>
+          <div><dt>Último acompanhamento</dt><dd>
+            @if (gestao.dados.ultimoAcompanhamento; as ultimo) {
+              <a routerLink="../atividades" queryParamsHandling="merge"
+                [queryParams]="{ gestao_atividades_tipo: 'ACOMPANHAMENTO', gestao_atividades_pagina: null }">{{ ultimo.titulo }}</a>
+              · {{ ultimo.ocorreuEm | date:'dd/MM/yyyy' }}
+            } @else { Sem acompanhamento registrado }
+          </dd></div>
+          <div><dt>Equipe</dt><dd><a routerLink="../usuarios" queryParamsHandling="preserve">Consultar usuários</a></dd></div>
+        </dl>
+      } @else {
+        <app-v2-estado [titulo]="gestao?.estado === 'erro' ? 'Resumo de gestão indisponível' : 'Carregando gestão e suporte…'"
+          [erro]="gestao?.estado === 'erro'" />
+      }
+    </app-v2-secao>
+  }
   <div class="secoes">
     @if (cadastral) {
       <app-v2-secao titulo="Identificação">

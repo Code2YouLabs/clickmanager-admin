@@ -13,6 +13,9 @@ export const paginasEmpresa = [
   { rota: 'contratacoes', titulo: 'Contratações', icon: 'file-description' },
   { rota: 'pagamentos', titulo: 'Pagamentos', icon: 'receipt-2' },
   { rota: 'beneficios', titulo: 'Benefícios', icon: 'ticket' },
+  { rota: 'usuarios', titulo: 'Usuários', icon: 'users' },
+  { rota: 'chamados', titulo: 'Chamados', icon: 'lifebuoy' },
+  { rota: 'atividades', titulo: 'Atividades', icon: 'timeline' },
   { rota: 'modulos', titulo: 'Módulos', icon: 'layout-dashboard' },
 ] as const;
 
