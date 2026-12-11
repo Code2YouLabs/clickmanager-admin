@@ -18,6 +18,7 @@ import { ColunaV2, V2Lista } from '../v2-lista';
 import { carregarListaPaginada } from '../v2-lista-paginada';
 import { V2Badge, V2Busca, V2Estado, mensagemErro } from '../v2-ui';
 import { ChamadoPainelComponent } from './chamado-painel.component';
+import { UsuarioSegurancaPainelComponent } from './usuario-seguranca-painel.component';
 import { AcompanhamentoPainelComponent } from './acompanhamento-painel.component';
 import { AreaGestao, FiltrosGestao, GestaoApi, RegistroGestao, categoriaChamado, categoriasAcompanhamento,
   prioridadeChamado, rotuloGestao, statusChamado, tiposAtividade } from './gestao.api';
@@ -129,7 +130,7 @@ export class GestaoListaComponent {
         if (id === null || (this.contextual && empresa === null) || this.area === 'atividades') return EMPTY;
         const ref = this.area === 'chamados'
           ? this.painel.abrir(ChamadoPainelComponent, { data: { empresa, id }, largura: 'amplo' })
-          : this.painel.abrir(DetalhePainelComponent, { data: this.detalheUsuario(empresa!, id) });
+          : this.painel.abrir(UsuarioSegurancaPainelComponent, { data: { empresa: empresa!, id, nome: this.contexto.empresa()?.nome } });
         return ref.afterClosed().pipe(tap(() => {
           if (this.selecionado().id === id && this.selecionado().empresa === empresa) {
             this.alterar({ id: null });
@@ -195,20 +196,4 @@ export class GestaoListaComponent {
     };
   }
 
-  private detalheUsuario(empresa: number, id: number): DadosDetalhePainel {
-    return { titulo: 'Usuário da empresa', contexto: this.contexto.empresa()?.nome,
-      consultar: () => this.api.usuario(empresa, id).pipe(map(d => [
-        { label: 'Identificador', valor: '#' + d.usuario.id },
-        { label: 'Nome', valor: d.usuario.nome || 'Não informado' },
-        { label: 'E-mail', valor: d.usuario.email || 'Não informado' },
-        { label: 'Cadastro', valor: d.usuario.habilitado ? 'Habilitado' : 'Desabilitado' },
-        { label: 'Vínculo', valor: d.usuario.proprietario ? 'Proprietário' : 'Usuário da empresa' },
-        { label: 'Perfil', valor: d.usuario.perfil || 'Indisponível' },
-        { label: 'Empresa', valor: d.empresaAtiva ? 'Cadastro ativo' : 'Cadastro inativo' },
-        { label: 'Acesso comercial', valor: d.acessoComercial ? 'Permitido para a empresa' : 'Bloqueado para a empresa' },
-        { label: 'Permissões do perfil', valor: d.permissoesDoPerfil.join(', ') || 'Sem permissões administrativas entre as consultadas' },
-        { label: 'Autenticação', valor: 'Não determinada por conta' },
-        { label: 'Último acesso e sessões', valor: 'Sem fonte confiável' },
-      ])) };
-  }
 }

@@ -35,6 +35,20 @@ export interface DetalheUsuario {
   sessoes: string;
 }
 
+export type OperacaoSeguranca = 'HABILITAR' | 'DESABILITAR' | 'REVOGAR_SESSOES' | 'SOLICITAR_RECUPERACAO';
+export type MotivoSeguranca = 'SOLICITACAO_TITULAR' | 'INCIDENTE' | 'REGULARIZACAO' | 'ADMINISTRACAO';
+
+export interface SegurancaUsuario {
+  versao: number;
+  habilitado: boolean;
+  proprietario: boolean;
+  metodos: ('SENHA' | 'GOOGLE')[];
+  ultimoLogin: string | null;
+  sessoesVigentes: number;
+  recuperacaoDisponivel: boolean;
+  desabilitacaoDisponivel?: boolean;
+}
+
 export interface Chamado {
   id: number;
   empresaId: number;
@@ -98,6 +112,16 @@ export class GestaoApi {
 
   usuario(empresa: number, usuario: number) {
     return this.api.get<DetalheUsuario>(this.rota('usuarios', empresa) + '/' + usuario, undefined, this.contexto);
+  }
+
+  segurancaUsuario(empresa: number, usuario: number) {
+    return this.api.get<SegurancaUsuario>(this.rota('usuarios', empresa) + '/' + usuario + '/seguranca', undefined, this.contexto);
+  }
+
+  operarSeguranca(empresa: number, usuario: number, versao: number, operacao: OperacaoSeguranca, motivo: MotivoSeguranca) {
+    return this.api.post<{ antes: boolean; depois: boolean; versao: number; correlacao: string }>(
+      this.rota('usuarios', empresa) + '/' + usuario + '/operacoes-seguranca', { versao, operacao, motivo, confirmado: true },
+    );
   }
 
   chamado(empresa: number | null, chamado: number) {

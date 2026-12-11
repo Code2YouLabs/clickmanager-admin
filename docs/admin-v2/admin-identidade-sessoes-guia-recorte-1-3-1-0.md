@@ -1,6 +1,6 @@
 # Guia de integração do Admin V2 · Segurança de usuários
 
-**Proposta para o Recorte 1.3.1.2.** A gestão contextual do Recorte 1.3 continua em consulta e diagnóstico. O Backoffice conserva suas próprias identidades, autenticação e ciclo de sessão.
+**Guia de integração do modo isolado.** A gestão contextual do Recorte 1.3 continua em consulta e diagnóstico. O Backoffice conserva suas próprias identidades, autenticação e ciclo de sessão.
 
 Na rota `/v2/empresas/:empresaId/usuarios`, manter lista, busca e filtros atuais. No detalhe lateral, separar cadastro do usuário, empresa, perfil, cobertura comercial e segurança. A consulta contextual deverá informar os métodos comprovados, último login confirmado, quantidade de sessões vigentes e ações elegíveis. Usar estados explícitos para dado legado sem evidência, sem deduzir método do endereço, atividade de adoção ou perfil.
 
@@ -23,4 +23,10 @@ Use a sessão administrativa existente. Em homologação, o prefixo é `/api/adm
 - `POST /operacoes-seguranca` recebe `operacao` (`HABILITAR`, `DESABILITAR`, `REVOGAR_SESSOES` ou `SOLICITAR_RECUPERACAO`), `motivo` (`SOLICITACAO_TITULAR`, `INCIDENTE`, `REGULARIZACAO` ou `ADMINISTRACAO`), `confirmado: true` e a `versao` lida. O retorno inclui `antes`, `depois`, nova `versao` e `correlacao`. Atualize o diagnóstico após sucesso ou 409.
 - O Backend grava a ação `USUARIO_EMPRESA_SEGURANCA` na auditoria com o alvo, a empresa e o ator. Falha de gravação desfaz a operação. A solicitação de recuperação gera desafio para o canal verificado quando há adaptador disponível. O ambiente isolado valida entrega com simulador.
 
-A implementação da interface permanece no Recorte 1.3.1.2. Consulte `docs/platform/identidade-nucleo-recorte-1-3-1-1.md` no Backend para os gates de transição.
+A seção final registra a implementação do Recorte 1.3.1.2. Consulte `docs/platform/identidade-nucleo-recorte-1-3-1-1.md` no Backend para os gates de transição.
+
+## Integração implementada · Recorte 1.3.1.2
+
+O painel existente de Usuários ganhou as seções Cadastro, Empresa, Segurança e Operações de segurança. O modo isolado é indicado no HTML de homologação pela meta `clickmanager-identidade-erp=isolada` e usa a API da mesma origem. O modo vigente mantém o diagnóstico cadastral. O login Admin usa a sessão administrativa já existente.
+
+A versão, o motivo e a confirmação alimentam o comando. A proteção de proprietário e da última capacidade administrativa vem de `desabilitacaoDisponivel` e é reavaliada pelo Backend. O painel recarrega dados e versão em 409. Revogar todas as sessões segue disponível para o proprietário. A recuperação aparece somente quando o contrato informa disponibilidade. A confirmação fala em solicitação registrada.
