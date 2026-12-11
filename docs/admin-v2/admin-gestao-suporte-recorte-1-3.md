@@ -67,3 +67,5 @@ A homologação usa exclusivamente localhost, PostgreSQL descartável e dados si
 | Ativação operacional | **NO-GO** nesta entrega |
 
 O trabalho tem commits locais separados no Backend e no Admin. A homologação do App usa a árvore preexistente.
+
+A evolução proposta da segurança de usuários é apresentada no [guia de integração do Admin V2](admin-identidade-sessoes-guia-recorte-1-3-1-0.md).
