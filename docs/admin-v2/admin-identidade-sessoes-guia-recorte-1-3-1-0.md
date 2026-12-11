@@ -30,3 +30,9 @@ A seção final registra a implementação do Recorte 1.3.1.2. Consulte `docs/pl
 O painel existente de Usuários ganhou as seções Cadastro, Empresa, Segurança e Operações de segurança. O modo isolado é indicado no HTML de homologação pela meta `clickmanager-identidade-erp=isolada` e usa a API da mesma origem. O modo vigente mantém o diagnóstico cadastral. O login Admin usa a sessão administrativa já existente.
 
 A versão, o motivo e a confirmação alimentam o comando. A proteção de proprietário e da última capacidade administrativa vem de `desabilitacaoDisponivel` e é reavaliada pelo Backend. O painel recarrega dados e versão em 409. Revogar todas as sessões segue disponível para o proprietário. A recuperação aparece somente quando o contrato informa disponibilidade. A confirmação fala em solicitação registrada.
+
+## Canal oficial · Recorte 1.3.1.3
+
+O painel existente consulta `recuperacaoDisponivel`. A operação exige senha comprovada, endereço verificado, conta habilitada e configuração global válida. O Admin mantém o motivo, a versão e a confirmação e recebe a correlação da auditoria. **Solicitação registrada** confirma o desafio autorizado. Aceitação SMTP e falhas são acompanhadas pelo Backend usando essa correlação. A interface não recebe prova, link ou remetente e não permite destinatário alternativo.
+
+A regularização assistida segue o [relatório de Identidade no Backend](../../../clickmanager-backend/docs/platform/identidade-encerramento-recorte-1-3-1-3.md). Casos que exigem uma escrita de regularização sem operação autorizada permanecem bloqueados.
