@@ -11,35 +11,41 @@
     </ng-container>
   </app-v2-lista>
 } @else {
-  <div><a mat-button [routerLink]="['/v2/empresas', empresaId(), 'modulos']" queryParamsHandling="preserve">Voltar aos módulos</a></div>
   @let recurso = detalhe();
   @if (recurso?.estado === 'pronto') {
     @let modulo = recurso.dados;
-    <div class="secoes">
-      <app-v2-secao [titulo]="modulo.nome">
+    @let tecnica = diagnostico();
+    @if (modulo.lifecycle; as ciclo) {
+      <app-v2-secao titulo="Retenção e limpeza">
         <dl>
-          <div><dt>Catálogo</dt><dd>{{ modulo.disponivel ? 'Disponível' : 'Indisponível' }}</dd></div>
-          <div><dt>Compatibilidade</dt><dd>{{ modulo.compativel ? 'Compatível' : 'Incompatível' }}</dd></div>
-          <div><dt>Direito de uso</dt><dd>{{ modulo.direitoConcedido ? 'Concedido' : 'Não concedido' }}</dd></div>
-          <div><dt>Origem do direito</dt><dd>{{ modulo.origem === 'LEGADO' ? 'Habilitação anterior' :
-            modulo.origem === 'ADMINISTRATIVA' ? 'Concessão administrativa' : 'Sem registro' }}</dd></div>
-          <div><dt>Habilitação</dt><dd>{{ modulo.habilitado ? 'Habilitado' : 'Desabilitado' }}</dd></div>
-          <div><dt>Acesso à plataforma</dt><dd>{{ modulo.acessoPlataforma ? 'Permitido' : 'Bloqueado' }}</dd></div>
-          <div><dt>Situação</dt><dd><app-v2-badge [texto]="situacoes[modulo.situacao]" /></dd></div>
+          <div><dt>Situação</dt><dd>{{ estadosLifecycle[ciclo.estado] }}</dd></div>
+          <div><dt>Desativado em</dt><dd>{{ ciclo.desativadaEm | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div><dt>Prazo de limpeza</dt><dd>{{ ciclo.limparEm | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+          @if (ciclo.estado === 'RETENCAO') {
+            <div><dt>Tempo restante</dt><dd>{{ prazoRestante(ciclo.segundosRestantes) }}</dd></div>
+            @if (tecnica?.estado === 'pronto') {
+              <div><dt>Mensagens pendentes</dt><dd>{{ tecnica.dados.pendentes }}</dd></div>
+            }
+            <div><dt>Despacho</dt><dd>{{ ciclo.drenagem ? 'Pendências elegíveis' : 'Interrompido' }}</dd></div>
+          }
         </dl>
       </app-v2-secao>
-      <app-v2-secao titulo="Gerenciamento">
-        <div class="acoes">
-          @for (acao of acoes(modulo); track acao) {
-            <button mat-stroked-button type="button" (click)="abrir(modulo, acao)">{{ operacoes[acao].titulo }}</button>
-          } @empty {
-            <app-v2-estado titulo="Não há ações disponíveis para este módulo." />
-          }
-        </div>
-      </app-v2-secao>
-    </div>
+    }
+    <app-v2-secao titulo="Disponibilidade e direito de uso">
+      <dl>
+        <div><dt>Catálogo</dt><dd>{{ modulo.disponivel ? 'Disponível' : 'Indisponível' }}</dd></div>
+        <div><dt>Compatibilidade</dt><dd>{{ modulo.compativel ? 'Compatível' : 'Incompatível' }}</dd></div>
+        <div><dt>Direito de uso</dt><dd>{{ modulo.direitoConcedido ? 'Concedido' : 'Não concedido' }}</dd></div>
+        <div><dt>Origem do direito</dt><dd>{{ modulo.origem === 'LEGADO' ? 'Habilitação anterior' :
+          modulo.origem === 'ADMINISTRATIVA' ? 'Concessão administrativa' : 'Sem registro' }}</dd></div>
+        <div><dt>Habilitação</dt><dd>{{ modulo.habilitado ? 'Habilitado' : 'Desabilitado' }}</dd></div>
+        <div><dt>Acesso à plataforma</dt><dd>{{ modulo.acessoPlataforma ? 'Permitido' : 'Bloqueado' }}</dd></div>
+        @if (!modulo.lifecycle || modulo.situacao === 'SEM_DIREITO') {
+          <div><dt>Situação</dt><dd><app-v2-badge [texto]="situacoes[modulo.situacao]" /></dd></div>
+        }
+      </dl>
+    </app-v2-secao>
     <app-v2-secao titulo="Configuração, conexão e atividade">
-      @let tecnica = diagnostico();
       @if (tecnica?.estado === 'pronto') {
         @let dados = tecnica.dados;
         <dl>
@@ -101,6 +107,35 @@
     @case ('efeito') {
       {{ linha.metadados.depois.direitoConcedido ? 'Direito concedido' : 'Sem direito' }}
       · {{ linha.metadados.depois.habilitado ? 'Habilitado' : 'Desabilitado' }}
+    }
+  }
+</ng-template>
+
+
+<ng-template #acoesCabecalho>
+  @let recurso = detalhe();
+  @if (codigo() && recurso?.estado === 'pronto') {
+    @let modulo = recurso.dados;
+    @let comandos = acoes(modulo);
+    @if (comandos[0]; as principal) {
+      <app-v2-acao-cabecalho [texto]="principal === 'HABILITAR' && modulo.lifecycle ? 'Reativar' : operacoes[principal].titulo"
+        (acionar)="abrir(modulo, principal)">
+        @if (principal === 'HABILITAR' && modulo.lifecycle) {
+          <i-tabler name="refresh" aria-hidden="true" />
+        } @else {
+          <i-tabler name="settings" aria-hidden="true" />
+        }
+      </app-v2-acao-cabecalho>
+    }
+    @if (comandos.length > 1) {
+      <button mat-icon-button type="button" [matMenuTriggerFor]="menuModulo" aria-label="Mais ações">
+        <i-tabler name="dots-vertical" aria-hidden="true" />
+      </button>
+      <mat-menu #menuModulo="matMenu">
+        @for (acao of comandos.slice(1); track acao) {
+          <button mat-menu-item type="button" (click)="abrir(modulo, acao, acao === 'DESABILITAR')">{{ acao === 'DESABILITAR' ? 'Suspender por segurança' : operacoes[acao].titulo }}</button>
+        }
+      </mat-menu>
     }
   }
 </ng-template>

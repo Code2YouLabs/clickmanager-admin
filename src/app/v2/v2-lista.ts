@@ -43,6 +43,7 @@ function paginacaoPtBr(): MatPaginatorIntl {
       @if (linhas(); as paginaAtual) {
         @let progresso = compacta() ? progressoMobile() : null;
         @let itens = progresso?.linhas ?? paginaAtual;
+        @if (itens.length) {
         <table [attr.aria-label]="rotulo()" role="table">
           <thead role="rowgroup">
             <tr role="row">
@@ -64,6 +65,7 @@ function paginacaoPtBr(): MatPaginatorIntl {
             }
           </tbody>
         </table>
+        }
         @if (progresso) {
           @if (itens.length) {
             <span class="sr-only" role="status">{{ itens.length }} {{ nomeRegistros() }} em exibição</span>
@@ -90,7 +92,7 @@ function paginacaoPtBr(): MatPaginatorIntl {
               </div>
             }
           }
-        } @else if (total() !== null || temProxima() !== null) {
+        } @else if ((itens.length || pagina() > 0) && (total() !== null || temProxima() !== null)) {
           <mat-paginator [attr.aria-label]="'Paginação · ' + rotulo()" [length]="comprimentoPaginador()" [pageIndex]="pagina()"
             [pageSize]="tamanho()" [pageSizeOptions]="tamanhos()" [hidePageSize]="!tamanhos().length"
             [showFirstLastButtons]="totalConhecido() !== null" (page)="paginar.emit($event)" />

@@ -8,9 +8,9 @@ export type OperacaoModulo = 'CONCEDER' | 'CONCEDER_E_HABILITAR' | 'REVOGAR' | '
 export const operacoes: Record<OperacaoModulo, { titulo: string; efeito: string }> = {
   CONCEDER: { titulo: 'Conceder direito', efeito: 'A empresa passa a ter o direito de uso. A habilitação pode ser feita depois.' },
   CONCEDER_E_HABILITAR: { titulo: 'Conceder e habilitar', efeito: 'Concede o direito e habilita o módulo. O envio ainda depende da configuração, do acesso da empresa e das permissões.' },
-  REVOGAR: { titulo: 'Revogar direito', efeito: 'Retira o direito de uso e desabilita o módulo. Mensagens ainda não transmitidas são encerradas. Conexão, configuração e histórico são preservados.' },
-  HABILITAR: { titulo: 'Habilitar', efeito: 'Habilita o módulo para novas operações. Mensagens encerradas permanecem no histórico.' },
-  DESABILITAR: { titulo: 'Desabilitar', efeito: 'Suspende novos envios e encerra mensagens ainda não transmitidas. A empresa mantém o direito de uso, a conexão e o histórico.' },
+  REVOGAR: { titulo: 'Revogar direito', efeito: 'Retira o direito de uso e desabilita o módulo. Novos envios são bloqueados imediatamente. A limpeza operacional fica programada. Configurações, templates e auditoria são preservados.' },
+  HABILITAR: { titulo: 'Habilitar', efeito: 'Habilita o módulo. Se a limpeza já foi concluída, será necessário configurar e parear uma nova conexão.' },
+  DESABILITAR: { titulo: 'Desabilitar', efeito: 'A empresa perde acesso imediatamente. Pendências elegíveis continuam por até sete dias. Depois, os dados operacionais são limpos e a instância externa é removida quando a exclusão é confirmada. Configurações, templates e auditoria são preservados.' },
 };
 
 export const motivos = {
@@ -27,6 +27,20 @@ export const situacoes = {
   CONEXAO_NAO_CONFIRMADA: 'Conexão não confirmada', ENVIO_PAUSADO: 'Envios pausados', RESULTADO_INCERTO: 'Resultado incerto',
 } as const;
 
+export const estadosLifecycle = {
+  RETENCAO: 'Em retenção', LIMPEZA_PENDENTE: 'Limpeza pendente', LIMPANDO: 'Limpeza em processamento',
+  FALHA: 'Limpeza não confirmada', CONCLUIDA: 'Limpeza concluída',
+} as const;
+
+export interface LifecycleModulo {
+  estado: keyof typeof estadosLifecycle;
+  desativadaEm: string;
+  limparEm: string;
+  segundosRestantes: number;
+  drenagem: boolean;
+  reativacaoDisponivel: boolean;
+}
+
 export interface ModuloEmpresa {
   codigo: string;
   nome: string;
@@ -40,6 +54,7 @@ export interface ModuloEmpresa {
   gestaoAdministrativa: boolean;
   situacao: keyof typeof situacoes;
   versao: string;
+  lifecycle?: LifecycleModulo | null;
 }
 
 export interface DiagnosticoModulo {

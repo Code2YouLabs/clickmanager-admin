@@ -9,6 +9,7 @@ import { Component, input } from '@angular/core';
           @if (contexto()) {
             <p [class.ocultar-contexto-compacto]="ocultarContextoCompacto()">{{ contexto() }}</p>
           }
+          <div class="caminho"><ng-content select="[cabecalho-caminho]" /></div>
           <h1>{{ titulo() }}</h1>
         </div>
         <div class="ferramentas"><ng-content select="[cabecalho-ferramenta]" /></div>
@@ -30,6 +31,8 @@ import { Component, input } from '@angular/core';
     .principal:has(+ .resumo:empty) { border-radius: 8px; }
     .identificacao { min-width: 0; overflow-wrap: anywhere; }
     p { margin: 0 0 3px; color: var(--admin-text-secondary); font-size: .76rem; }
+    .caminho:empty { display: none; }
+    .caminho { color: var(--admin-text-secondary); font-size: .76rem; margin-bottom: 3px; }
     h1 { margin: 0; color: var(--admin-text); font-size: clamp(1.5rem, 2.4vw, 1.9rem); font-weight: 750; letter-spacing: -.025em; }
     .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
     .resumo { border-top: 1px solid var(--admin-border); }

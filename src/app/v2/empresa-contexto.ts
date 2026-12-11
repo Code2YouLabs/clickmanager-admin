@@ -1,4 +1,4 @@
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal, TemplateRef } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BehaviorSubject, combineLatest, distinctUntilChanged, filter, map, of, startWith, switchMap } from 'rxjs';
@@ -27,6 +27,7 @@ export class EmpresaContexto {
     map(() => {
       const empresa = this.rota.snapshot.firstChild;
       return {
+        codigoModulo: empresa?.firstChild?.paramMap?.get('modulo') ?? null,
         parametro: empresa?.paramMap.get('empresaId') ?? null,
         pagina: paginasEmpresa.find(pagina => pagina.rota === empresa?.firstChild?.routeConfig?.path?.split('/')[0]) ?? paginasEmpresa[0],
       };
@@ -36,6 +37,8 @@ export class EmpresaContexto {
   private readonly atual = toSignal(this.selecao, { requireSync: true });
   readonly ativo = computed(() => this.atual().parametro !== null);
   readonly id = computed(() => idEmpresa(this.atual().parametro));
+  readonly codigoModulo = computed(() => this.atual().codigoModulo);
+  readonly cabecalhoAcoes = signal<TemplateRef<unknown> | null>(null);
   readonly pagina = computed(() => this.atual().pagina);
   readonly detalhe = toSignal(combineLatest([this.parametros, this.revisao]).pipe(
     switchMap(([parametro]) => {

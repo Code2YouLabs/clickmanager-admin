@@ -1,6 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatMenuModule } from '@angular/material/menu';
+import { DesignSystemIconsModule } from '../../shared/design-system-icons.module';
+import { V2AcaoCabecalho } from '../v2-acao-cabecalho';
 import { MatButtonModule } from '@angular/material/button';
 import { PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,7 +16,7 @@ import { V2Indicadores } from '../v2-indicadores';
 import { ColunaV2, V2Lista } from '../v2-lista';
 import { carregarListaPaginada } from '../v2-lista-paginada';
 import { V2Badge, V2Estado, V2Secao } from '../v2-ui';
-import { DiagnosticoModulo, EventoModulo, ModuloEmpresa, ModulosApi, motivos, OperacaoModulo, operacoes, situacoes } from './modulos.api';
+import { DiagnosticoModulo, EventoModulo, estadosLifecycle, ModuloEmpresa, ModulosApi, motivos, OperacaoModulo, operacoes, situacoes } from './modulos.api';
 import { DadosOperacaoModulo, OperacaoModuloPainelComponent } from './operacao-modulo-painel.component';
 
 const conexoes: Record<string, string> = {
@@ -22,7 +25,7 @@ const conexoes: Record<string, string> = {
 };
 
 @Component({
-  imports: [DatePipe, MatButtonModule, RouterLink, V2Badge, V2Estado, V2Indicadores, V2Lista, V2Secao],
+  imports: [DatePipe, MatButtonModule, MatMenuModule, DesignSystemIconsModule, V2AcaoCabecalho, RouterLink, V2Badge, V2Estado, V2Indicadores, V2Lista, V2Secao],
   templateUrl: './modulos-empresa.component.html',
   styleUrls: ['../empresa-secoes.scss', './modulos-empresa.component.scss'],
 })
@@ -37,7 +40,6 @@ export class ModulosEmpresaComponent {
     toObservable(this.contexto.id), this.rota.paramMap.pipe(map(parametros => parametros.get('modulo'))),
     toObservable(this.revisao),
   ]);
-  protected readonly empresaId = this.contexto.id;
   protected readonly codigo = toSignal(this.rota.paramMap.pipe(map(p => p.get('modulo'))));
   protected readonly lista = toSignal(this.alvo.pipe(switchMap(([id, codigo]) =>
     id !== null && !codigo ? carregar(this.api.listar(id).pipe(map(itens => itens.map(item => ({ ...item, id: item.codigo }))))) : of(null))));
@@ -54,6 +56,8 @@ export class ModulosEmpresaComponent {
         map(dados => ({ ...dados, itens: dados.itens.map(item => ({ ...item, id: item.evento.id })) }))), this.mais) : of(null)),
   ));
   protected readonly operacoes = operacoes;
+  protected readonly templateAcoes = viewChild<TemplateRef<unknown>>('acoesCabecalho');
+  protected readonly estadosLifecycle = estadosLifecycle;
   protected readonly motivos = motivos;
   protected readonly situacoes = situacoes;
   protected readonly conexoes = conexoes;
@@ -66,6 +70,21 @@ export class ModulosEmpresaComponent {
     { key: 'operacao', label: 'Operação', inteiraNoCelular: true }, { key: 'data', label: 'Data' },
     { key: 'ator', label: 'Administrador' }, { key: 'efeito', label: 'Estado resultante', inteiraNoCelular: true },
   ];
+
+  constructor() {
+    effect(() => {
+      const acoes = this.templateAcoes() ?? null;
+      this.contexto.cabecalhoAcoes.set(acoes);
+    });
+    this.destroy.onDestroy(() => this.contexto.cabecalhoAcoes.set(null));
+  }
+
+  protected prazoRestante(segundos: number): string {
+    if (!segundos) return 'Prazo encerrado';
+    if (segundos < 3600) return 'Menos de 1 hora';
+    if (segundos < 86400) return Math.ceil(segundos / 3600) + ' h';
+    return Math.ceil(segundos / 86400) + ' dias';
+  }
 
   protected situacao(modulo: ModuloEmpresa): string { return situacoes[modulo.situacao]; }
   protected rotuloOperacao(linha: EventoModulo): string { return operacoes[linha.metadados.operacao].titulo; }
@@ -81,22 +100,25 @@ export class ModulosEmpresaComponent {
   }
 
   protected acoes(modulo: ModuloEmpresa): OperacaoModulo[] {
+    if (modulo.lifecycle && !modulo.lifecycle.reativacaoDisponivel) return modulo.direitoConcedido ? ['REVOGAR'] : [];
     if (!modulo.direitoConcedido) {
       if (!this.empresaAtiva() || !modulo.compativel) return [];
       return modulo.disponivel ? ['CONCEDER_E_HABILITAR', 'CONCEDER'] : ['CONCEDER'];
     }
     if (modulo.habilitado) return ['DESABILITAR', 'REVOGAR'];
-    return this.empresaAtiva() && modulo.disponivel && modulo.compativel ? ['HABILITAR', 'REVOGAR'] : ['REVOGAR'];
+    const acoes: OperacaoModulo[] = this.empresaAtiva() && modulo.disponivel && modulo.compativel ? ['HABILITAR', 'REVOGAR'] : ['REVOGAR'];
+    if (modulo.lifecycle?.drenagem) acoes.push('DESABILITAR');
+    return acoes;
   }
 
   protected atualizar(): void { this.revisao.update(valor => valor + 1); }
   protected paginar(evento: PageEvent): void { this.tabela.set({ pagina: evento.pageIndex, tamanho: evento.pageSize }); }
 
-  protected abrir(modulo: ModuloEmpresa, operacao: OperacaoModulo): void {
+  protected abrir(modulo: ModuloEmpresa, operacao: OperacaoModulo, seguranca = false): void {
     const empresa = this.contexto.empresa();
     if (!empresa) return;
     const ref = this.painel.abrir<OperacaoModuloPainelComponent, DadosOperacaoModulo, boolean>(
-      OperacaoModuloPainelComponent, { data: { empresa, modulo, operacao } });
+      OperacaoModuloPainelComponent, { data: { empresa, modulo, operacao, seguranca } });
     ref.afterClosed().pipe(take(1), takeUntilDestroyed(this.destroy)).subscribe(() => {
       if (empresa.id === this.contexto.id()) this.atualizar();
     });

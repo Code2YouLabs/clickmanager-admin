@@ -1,7 +1,15 @@
 @let recurso = contexto.detalhe();
 @let empresa = contexto.empresa();
-<app-v2-cabecalho-pagina [titulo]="contexto.pagina().titulo"
-  [contexto]="empresa ? 'Empresas / ' + empresa.nome : ''" [ocultarContextoCompacto]="true" />
+@let modulo = contexto.codigoModulo();
+<app-v2-cabecalho-pagina [titulo]="modulo === 'CLICKWHATSAPP' ? 'ClickWhatsApp' : contexto.pagina().titulo"
+  [contexto]="empresa && !modulo ? 'Empresas / ' + empresa.nome : ''" [ocultarContextoCompacto]="true">
+  <ng-container cabecalho-caminho>
+    @if (empresa && modulo) {
+      <a [routerLink]="['/v2/empresas', empresa.id, 'modulos']" queryParamsHandling="preserve">Módulos</a>
+    }
+  </ng-container>
+  <ng-container cabecalho-acao [ngTemplateOutlet]="modulo ? contexto.cabecalhoAcoes() : null" />
+</app-v2-cabecalho-pagina>
 @switch (recurso.estado) {
   @case ('carregando') {
     <div class="estado"><app-v2-estado titulo="Carregando empresa…"

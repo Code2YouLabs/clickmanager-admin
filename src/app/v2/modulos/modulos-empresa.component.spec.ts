@@ -1,13 +1,22 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, inject, signal, TemplateRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, RouterOutlet } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { EmpresaContexto } from '../empresa-contexto';
 import { ModuloEmpresa } from './modulos.api';
 import { ModulosEmpresaComponent } from './modulos-empresa.component';
+
+@Component({
+  imports: [NgTemplateOutlet, RouterOutlet],
+  template: '<ng-container [ngTemplateOutlet]="acoes()" /><router-outlet />',
+})
+class ContextoDeTeste {
+  readonly acoes = inject(EmpresaContexto).cabecalhoAcoes;
+}
 
 describe('Módulos da empresa', () => {
   const modulo: ModuloEmpresa = {
@@ -17,17 +26,19 @@ describe('Módulos da empresa', () => {
   };
   const base = (id: number) => '/api/admin/empresas/' + id + '/modulos';
   const id = signal(1);
+  const cabecalhoAcoes = signal<TemplateRef<unknown> | null>(null);
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
 
   beforeEach(async () => {
     id.set(1);
+    cabecalhoAcoes.set(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([
+      providers: [provideRouter([{ path: '', component: ContextoDeTeste, children: [
         { path: 'modulos', component: ModulosEmpresaComponent },
         { path: 'modulos/:modulo', component: ModulosEmpresaComponent },
-      ]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(),
-      { provide: EmpresaContexto, useValue: { id, empresa: () => ({ id: id(), nome: 'Empresa de teste ' + id() }) } }],
+      ]}]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(),
+      { provide: EmpresaContexto, useValue: { id, cabecalhoAcoes, empresa: () => ({ id: id(), nome: 'Empresa de teste ' + id() }) } }],
     });
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create('/modulos');
@@ -61,6 +72,7 @@ describe('Módulos da empresa', () => {
     };
     carregarDetalhe();
     harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('table')).toBeNull();
     const abrir = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('button'))
       .find(botao => botao.textContent?.trim() === 'Conceder e habilitar')!;
     abrir.click();

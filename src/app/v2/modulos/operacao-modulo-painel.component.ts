@@ -11,6 +11,7 @@ export interface DadosOperacaoModulo {
   empresa: { id: number; nome: string };
   modulo: ModuloEmpresa;
   operacao: OperacaoModulo;
+  seguranca?: boolean;
 }
 
 @Component({
@@ -18,7 +19,9 @@ export interface DadosOperacaoModulo {
   template: `
     <app-v2-painel-lateral [titulo]="acao.titulo" [contexto]="dados.empresa.nome" [fechamentoBloqueado]="salvando()">
       <form id="operacao-modulo" class="v2-painel-formulario" (submit)="$event.preventDefault(); confirmar()">
-        <p>{{ acao.efeito }}</p>
+        <p>{{ motivo.value === 'SEGURANCA' && dados.operacao === 'DESABILITAR'
+          ? 'O acesso e novos despachos serão interrompidos imediatamente. Operações externas já iniciadas continuam sob acompanhamento.'
+          : acao.efeito }}</p>
         <label class="v2-painel-campo">Motivo
           <select [formControl]="motivo" required>
             <option [ngValue]="null">Selecione um motivo</option>
@@ -42,8 +45,8 @@ export class OperacaoModuloPainelComponent {
   private readonly ref = inject(MatDialogRef<OperacaoModuloPainelComponent, boolean>);
   protected readonly dados = inject<DadosOperacaoModulo>(MAT_DIALOG_DATA);
   protected readonly acao = operacoes[this.dados.operacao];
-  protected readonly motivos = Object.entries(motivos);
-  protected readonly motivo = new FormControl<MotivoModulo | null>(null, Validators.required);
+  protected readonly motivos = Object.entries(motivos).filter(([chave]) => !this.dados.seguranca || chave === 'SEGURANCA');
+  protected readonly motivo = new FormControl<MotivoModulo | null>(this.dados.seguranca ? 'SEGURANCA' : null, Validators.required);
   protected readonly salvando = signal(false);
   protected readonly erro = signal('');
   protected readonly conflito = signal(false);
