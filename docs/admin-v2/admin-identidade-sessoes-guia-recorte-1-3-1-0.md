@@ -14,3 +14,13 @@ Na rota `/v2/empresas/:empresaId/usuarios`, manter lista, busca e filtros atuais
 Compor o painel lateral oficial, `V2Secao`, estados e badges do catálogo. Colocar ações no rodapé do painel com confirmação no mesmo fluxo. Atualizar o detalhe ao receber sucesso ou conflito. Usar 404 para vínculo ausente, 409 para versão ou invariantes concorrentes e tratar 401/403 pelo fluxo administrativo central. Cancelar a consulta anterior na troca de empresa. Confirmar o estado e o objeto no Backend em todos os comandos. A auditoria existente preserva ator, empresa, recurso, motivo, resultado e correlação.
 
 Homologar proprietário, revogação em outra instância, empresa errada, usuário legado indeterminado, rota direta, estados vazios, teclado e responsividade. A apresentação não expõe hashes, tokens, IDs Google, lista de dispositivos ou payloads de eventos. As políticas ficam no Backend.
+
+## Contrato disponível no Backend isolado · Recorte 1.3.1.1
+
+Use a sessão administrativa existente. Em homologação, o prefixo é `/api/admin/empresas/{empresa}/usuarios/{usuario}`. A troca obrigatória de senha administrativa deve terminar antes de consumir a API.
+
+- `GET /seguranca` retorna `versao`, `habilitado`, `proprietario`, `metodos` (`SENHA` e/ou `GOOGLE` comprovados), `ultimoLogin`, `sessoesVigentes` e `recuperacaoDisponivel`. Métodos vazios e último login nulo pedem apresentação sem inferências.
+- `POST /operacoes-seguranca` recebe `operacao` (`HABILITAR`, `DESABILITAR`, `REVOGAR_SESSOES` ou `SOLICITAR_RECUPERACAO`), `motivo` (`SOLICITACAO_TITULAR`, `INCIDENTE`, `REGULARIZACAO` ou `ADMINISTRACAO`), `confirmado: true` e a `versao` lida. O retorno inclui `antes`, `depois`, nova `versao` e `correlacao`. Atualize o diagnóstico após sucesso ou 409.
+- O Backend grava a ação `USUARIO_EMPRESA_SEGURANCA` na auditoria com o alvo, a empresa e o ator. Falha de gravação desfaz a operação. A solicitação de recuperação gera desafio para o canal verificado quando há adaptador disponível. O ambiente isolado valida entrega com simulador.
+
+A implementação da interface permanece no Recorte 1.3.1.2. Consulte `docs/platform/identidade-nucleo-recorte-1-3-1-1.md` no Backend para os gates de transição.
