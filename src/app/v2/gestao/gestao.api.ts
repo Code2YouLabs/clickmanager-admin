@@ -49,6 +49,34 @@ export interface SegurancaUsuario {
   desabilitacaoDisponivel?: boolean;
 }
 
+export type CanalRegularizacao = 'EMAIL_CADASTRADO' | 'USERNAME_CADASTRADO';
+export type AcaoRegularizacao = 'REGISTRAR' | 'APROVAR' | 'EMITIR';
+export type MotivoRegularizacao = 'GOOGLE_LEGADO' | 'COLISAO' | 'SEM_METODO' | 'SEM_CANAL_VERIFICADO';
+export type EstadoRegularizacao = 'DISPONIVEL' | 'REGISTRADO' | 'APROVADO' | 'PROVA_EMITIDA' |
+  'CONCLUIDO' | 'EXPIRADO' | 'BLOQUEADO' | 'NAO_NECESSARIA';
+export interface RegularizacaoUsuario {
+  caso: string | null;
+  versao: number;
+  estado: EstadoRegularizacao;
+  problema: string | null;
+  canais: CanalRegularizacao[];
+  acaoDisponivel: AcaoRegularizacao | null;
+  expiraEm: string | null;
+}
+
+export interface ComandoRegularizacao {
+  acao: AcaoRegularizacao;
+  caso: string | null;
+  versao: number;
+  confirmado: boolean;
+  motivo?: MotivoRegularizacao;
+  canal?: CanalRegularizacao;
+  titularidade?: string;
+  vinculo?: string;
+  evidenciaIndependente?: string;
+  aprovacao?: string;
+}
+
 export interface Chamado {
   id: number;
   empresaId: number;
@@ -122,6 +150,16 @@ export class GestaoApi {
     return this.api.post<{ antes: boolean; depois: boolean; versao: number; correlacao: string }>(
       this.rota('usuarios', empresa) + '/' + usuario + '/operacoes-seguranca', { versao, operacao, motivo, confirmado: true },
     );
+  }
+
+  regularizacaoUsuario(empresa: number, usuario: number) {
+    return this.api.get<RegularizacaoUsuario>(this.rota('usuarios', empresa) + '/' + usuario + '/regularizacao-assistida',
+      undefined, this.contexto);
+  }
+
+  operarRegularizacao(empresa: number, usuario: number, comando: ComandoRegularizacao) {
+    return this.api.post<{ caso: string; estado: EstadoRegularizacao; correlacao: string }>(
+      this.rota('usuarios', empresa) + '/' + usuario + '/regularizacao-assistida', comando);
   }
 
   chamado(empresa: number | null, chamado: number) {

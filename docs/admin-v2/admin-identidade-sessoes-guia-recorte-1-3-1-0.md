@@ -36,3 +36,11 @@ A versão, o motivo e a confirmação alimentam o comando. A proteção de propr
 O painel existente consulta `recuperacaoDisponivel`. A operação exige senha comprovada, endereço verificado, conta habilitada e configuração global válida. O Admin mantém o motivo, a versão e a confirmação e recebe a correlação da auditoria. **Solicitação registrada** confirma o desafio autorizado. Aceitação SMTP e falhas são acompanhadas pelo Backend usando essa correlação. A interface não recebe prova, link ou remetente e não permite destinatário alternativo.
 
 A regularização assistida segue o [relatório de Identidade no Backend](../../../clickmanager-backend/docs/platform/identidade-encerramento-recorte-1-3-1-3.md). Casos que exigem uma escrita de regularização sem operação autorizada permanecem bloqueados.
+
+## Regularização assistida
+
+Em **Empresas → Usuários**, abra o titular no painel de diagnóstico. A seção **Regularização assistida** usa o estado e a ação publicados pelo Backend. O operador registra o motivo, seleciona um dos canais já cadastrados e informa as referências separadas de titularidade, vínculo empresarial e evidência independente. Guarde a referência do caso exibida no painel junto ao expediente autorizado.
+
+Outro administrador individual revisa o expediente e registra a referência da aprovação. O operador que registrou o caso solicita o envio da prova. A tela confirma a solicitação registrada. O titular recebe a prova por SMTP institucional e conclui no App. A API administrativa devolve estado, referência do caso e correlação da auditoria. A operação fica indisponível se o vínculo, o canal ou a versão esperada deixarem de atender à política.
+
+Use o procedimento somente após comprovar titularidade e vínculo. Contas sem endereço cadastrado exclusivo ou sem vínculo empresarial comprovado seguem bloqueadas para este fluxo. Para um parecer inconclusivo, mantenha o caso sem aprovação.
