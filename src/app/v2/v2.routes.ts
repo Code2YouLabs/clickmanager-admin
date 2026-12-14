@@ -3,6 +3,7 @@ import { AuthGuard } from '../pages/authentication/guards/auth.guard';
 
 const listaComercial = () => import('./comercial/comercial-lista.component').then(m => m.ComercialListaComponent);
 const modulos = () => import('./modulos/modulos-empresa.component').then(m => m.ModulosEmpresaComponent);
+const auditoria = () => import('./auditoria/auditoria-lista.component').then(m => m.AuditoriaListaComponent);
 const gestao = () => import('./gestao/gestao-lista.component').then(m => m.GestaoListaComponent);
 const catalogo = () => import('./comercial/comercial-catalogo.component').then(m => m.ComercialCatalogoComponent);
 
@@ -15,6 +16,7 @@ export const V2_ROUTES: Routes = [{
     { path: 'comercial/ocorrencias', loadComponent: () => import('./comercial/ocorrencias-comerciais.component').then(m => m.OcorrenciasComerciaisComponent) },
     { path: 'comercial', loadComponent: () => import('./comercial/visao-comercial.component').then(m => m.VisaoComercialComponent) },
     { path: 'chamados', data: { gestao: 'chamados' }, loadComponent: gestao },
+    { path: 'auditoria', loadComponent: auditoria },
     { path: 'atividades', data: { gestao: 'atividades' }, loadComponent: gestao },
     { path: 'experimentacao', data: { comercial: 'experimentacao' }, loadComponent: listaComercial },
     { path: 'planos', data: { comercial: 'planos' }, loadComponent: catalogo },
@@ -45,6 +47,7 @@ export const V2_ROUTES: Routes = [{
           loadComponent: () => import('./comercial/beneficios-contextuais.component').then(m => m.BeneficiosContextuaisComponent) },
         { path: 'usuarios', data: { gestao: 'usuarios' }, loadComponent: gestao },
         { path: 'chamados', data: { gestao: 'chamados' }, loadComponent: gestao },
+        { path: 'auditoria', loadComponent: auditoria },
         { path: 'atividades', data: { gestao: 'atividades' }, loadComponent: gestao },
         { path: 'modulos', pathMatch: 'full', loadComponent: modulos },
         { path: 'modulos/:modulo', loadComponent: modulos },

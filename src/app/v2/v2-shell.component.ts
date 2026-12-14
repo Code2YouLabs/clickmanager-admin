@@ -41,6 +41,7 @@ export class V2ShellComponent {
   protected readonly paginas = paginasEmpresa;
   protected readonly limparSelecaoContextual = {
     com_registro: null, com_pagina: null, gestao_usuarios_id: null, gestao_usuarios_pagina: null,
+    audit_id: null, audit_pagina: null,
     gestao_chamados_id: null, gestao_chamados_pagina: null, gestao_atividades_pagina: null,
   };
 
@@ -66,6 +67,7 @@ export class V2ShellComponent {
       { label: 'Cupons e benefícios', rota: '/v2/beneficios', icon: 'ticket' },
     ] },
     { nome: 'Administração', itens: [
+      { label: 'Auditoria', rota: '/v2/auditoria', icon: 'file-description' },
       { label: 'Administradores', rota: '/administradores', icon: 'users' },
       { label: 'Notificações', rota: '/notificacoes', icon: 'bell-ringing' },
       { label: 'Configurações', rota: '/configuracoes', icon: 'adjustments-cog' },

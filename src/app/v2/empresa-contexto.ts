@@ -15,6 +15,7 @@ export const paginasEmpresa = [
   { rota: 'beneficios', titulo: 'Benefícios', icon: 'ticket' },
   { rota: 'usuarios', titulo: 'Usuários', icon: 'users' },
   { rota: 'chamados', titulo: 'Chamados', icon: 'lifebuoy' },
+  { rota: 'auditoria', titulo: 'Auditoria', icon: 'file-description' },
   { rota: 'atividades', titulo: 'Atividades', icon: 'timeline' },
   { rota: 'modulos', titulo: 'Módulos', icon: 'layout-dashboard' },
 ] as const;
