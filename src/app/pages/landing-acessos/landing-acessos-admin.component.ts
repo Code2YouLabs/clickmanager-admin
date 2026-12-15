@@ -1,11 +1,13 @@
 import { V2CabecalhoPagina } from 'src/app/v2/v2-cabecalho-pagina';
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { ToastrService } from 'src/app/services/toastr.service';
+import { V2Estado } from 'src/app/v2/v2-ui';
 import { finalize } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DesignSystemIconsModule } from 'src/app/shared/design-system-icons.module';
 import { MaterialModule } from 'src/app/material.module';
 import {
@@ -40,13 +42,18 @@ type LandingFunilStep = {
 @Component({
   selector: 'app-landing-acessos-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, DesignSystemIconsModule, MaterialModule, V2CabecalhoPagina],
+  imports: [CommonModule, FormsModule, RouterModule, DesignSystemIconsModule, MaterialModule, V2CabecalhoPagina, V2Estado],
   templateUrl: './landing-acessos-admin.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './landing-acessos-admin.component.scss'
 })
 export class LandingAcessosAdminComponent implements OnInit {
   protected readonly v2 = inject(ActivatedRoute, { optional: true })?.snapshot.data['v2'] === true;
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly detector = inject(ChangeDetectorRef);
+  private consultaResumo?: Subscription;
+  private consultaLista?: Subscription;
+
   readonly deviceOptions: Array<AdminLandingAcessoDeviceType | 'TODOS'> = [
     'TODOS',
     'DESKTOP',
@@ -64,6 +71,8 @@ export class LandingAcessosAdminComponent implements OnInit {
 
   carregandoResumo = false;
   carregandoLista = false;
+  erroResumo = false;
+  erroLista = false;
 
   busca = '';
   deviceTypeFiltro: AdminLandingAcessoDeviceType | 'TODOS' = 'TODOS';
@@ -104,8 +113,7 @@ export class LandingAcessosAdminComponent implements OnInit {
   acessos: AdminLandingAcessoItemResponse[] = [];
 
   constructor(
-    private readonly landingAcessosService: AdminLandingAcessosService,
-    private readonly toastr: ToastrService
+    private readonly landingAcessosService: AdminLandingAcessosService
   ) {}
 
   ngOnInit(): void {
@@ -319,27 +327,32 @@ export class LandingAcessosAdminComponent implements OnInit {
       .trim();
   }
 
-  private carregarResumo(): void {
+  carregarResumo(): void {
+    this.consultaResumo?.unsubscribe();
     this.carregandoResumo = true;
-    this.landingAcessosService.buscarResumo$({
+    this.erroResumo = false;
+    this.consultaResumo = this.landingAcessosService.buscarResumo$({
       dataInicio: this.dataInicio,
       dataFim: this.dataFim
     })
-      .pipe(finalize(() => (this.carregandoResumo = false)))
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.carregandoResumo = false;
+        this.detector.markForCheck();
+      }))
       .subscribe({
         next: (resumo) => {
           this.resumo = resumo;
         },
-        error: (err) => {
-          this.toastr.error(err?.userMessage || 'Não foi possível carregar o resumo de acessos da landing.');
-        }
+        error: () => { this.erroResumo = true; }
       });
   }
 
-  private carregarLista(): void {
+  carregarLista(): void {
+    this.consultaLista?.unsubscribe();
     this.carregandoLista = true;
+    this.erroLista = false;
 
-    this.landingAcessosService.listar$({
+    this.consultaLista = this.landingAcessosService.listar$({
       busca: this.busca || null,
       deviceType: this.deviceTypeFiltro === 'TODOS' ? null : this.deviceTypeFiltro,
       etapaFunil: this.etapaFunilFiltro === 'TODAS' ? null : this.etapaFunilFiltro,
@@ -348,7 +361,10 @@ export class LandingAcessosAdminComponent implements OnInit {
       pagina: this.pagina,
       tamanho: this.tamanho
     })
-      .pipe(finalize(() => (this.carregandoLista = false)))
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.carregandoLista = false;
+        this.detector.markForCheck();
+      }))
       .subscribe({
         next: (res: AdminListaLandingAcessosResponse) => {
           this.acessos = res.itens || [];
@@ -357,9 +373,7 @@ export class LandingAcessosAdminComponent implements OnInit {
           this.totalItens = res.totalItens;
           this.totalPaginas = res.totalPaginas;
         },
-        error: (err) => {
-          this.toastr.error(err?.userMessage || 'Não foi possível carregar a lista de acessos da landing.');
-        }
+        error: () => { this.erroLista = true; }
       });
   }
 

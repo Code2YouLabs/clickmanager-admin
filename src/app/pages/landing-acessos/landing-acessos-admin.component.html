@@ -21,6 +21,11 @@
     </div>
   </section>
 
+  @if (carregandoResumo) {
+    <app-v2-estado titulo="Carregando resumo da landing…" />
+  } @else if (erroResumo) {
+    <app-v2-estado titulo="Resumo da landing indisponível" [erro]="true" [repetir]="true" (tentativa)="carregarResumo()" />
+  } @else {
   <section class="summary-grid">
     @for (card of resumoCards; track card.label) {
     <article class="summary-card" [ngClass]="'tone-' + card.tone">
@@ -149,6 +154,8 @@
     </article>
   </section>
 
+  }
+
   <section class="filters-card">
     <div class="filters-grid">
       <mat-form-field appearance="outline">
@@ -199,7 +206,7 @@
     <div class="section-header">
       <div>
         <h3>Histórico de acessos</h3>
-        <p>{{ resumoResultados }}</p>
+        @if (!carregandoLista && !erroLista) { <p>{{ resumoResultados }}</p> }
       </div>
     </div>
 
@@ -208,6 +215,8 @@
       <mat-progress-spinner mode="indeterminate" diameter="36"></mat-progress-spinner>
       <span>Carregando acessos da landing...</span>
     </div>
+    } @else if (erroLista) {
+      <app-v2-estado titulo="Histórico de acessos indisponível" [erro]="true" [repetir]="true" (tentativa)="carregarLista()" />
     } @else if (!acessos.length) {
     <div class="state-card">
       <i-tabler name="world-search" class="icon-24"></i-tabler>

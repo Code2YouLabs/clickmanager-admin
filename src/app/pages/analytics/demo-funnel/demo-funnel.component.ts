@@ -1,10 +1,11 @@
 import { V2CabecalhoPagina } from 'src/app/v2/v2-cabecalho-pagina';
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ToastrService } from 'src/app/services/toastr.service';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DesignSystemIconsModule } from 'src/app/shared/design-system-icons.module';
 import { MaterialModule } from 'src/app/material.module';
 import {
@@ -77,6 +78,9 @@ type MetricKey =
   styleUrl: './demo-funnel.component.scss'
 })
 export class DemoFunnelComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly detector = inject(ChangeDetectorRef);
+  private consulta?: Subscription;
   protected readonly v2 = inject(ActivatedRoute, { optional: true })?.snapshot.data['v2'] === true;
   readonly presetOptions: Array<{ value: PeriodPreset; label: string }> = [
     { value: 'TODAY', label: 'Hoje' },
@@ -387,19 +391,23 @@ export class DemoFunnelComponent implements OnInit {
       return;
     }
 
+    this.consulta?.unsubscribe();
     this.carregando = true;
     this.erro = '';
 
     const anterior = this.calcularPeriodoAnterior();
 
-    forkJoin({
+    this.consulta = forkJoin({
       atual: this.demoFunnelService.buscarResumo$({
         dataInicio: this.dataInicio,
         dataFim: this.dataFim
       }),
       anterior: this.demoFunnelService.buscarResumo$(anterior)
     })
-      .pipe(finalize(() => (this.carregando = false)))
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.carregando = false;
+        this.detector.markForCheck();
+      }))
       .subscribe({
         next: ({ atual, anterior }) => {
           this.resumo = atual;

@@ -6,6 +6,7 @@
 
 .demo-funnel-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   min-width: 0;
 }
@@ -18,6 +19,7 @@
 .panel-card,
 .table-card,
 .state-card {
+  min-width: 0;
   border: 1px solid #e2e8f0;
   background: #fff;
   box-shadow: 0 18px 38px rgba(15, 23, 42, 0.05);
@@ -54,6 +56,7 @@
 }
 
 .hero-copy p {
+  overflow-wrap: anywhere;
   max-width: 720px;
   margin: 0;
   color: #64748b;
@@ -61,6 +64,7 @@
 }
 
 .hero-meta {
+  overflow-wrap: anywhere;
   display: block;
   margin-top: 12px;
   color: #64748b;

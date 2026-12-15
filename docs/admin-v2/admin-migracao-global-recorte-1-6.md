@@ -1,5 +1,7 @@
 # Migração das funcionalidades globais do Admin
 
+A [matriz definitiva de equivalência e transição do Recorte 1.7.1](admin-equivalencia-legado-recorte-1-7-1.md) registra as decisões e dependências posteriores. Este relatório preserva os resultados do 1.6.
+
 ## Rotas, owners e equivalência
 
 Inventário baseado nas rotas montadas de `app.routes.ts`, `pages.routes.ts` e `authentication.routes.ts`, no menu V2 e no inventário do Recorte 1.1. Os caminhos originais continuam montados. O Dashboard inicial do login e o redirecionamento inicial de `/v2` foram preservados.
