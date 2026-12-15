@@ -53,6 +53,7 @@ export class V2ShellComponent {
     { nome: 'Plataforma', itens: [
       { label: 'Empresas', rota: '/v2/empresas', icon: 'building' },
       { label: 'Dashboard', rota: '/v2/dashboard', icon: 'layout-dashboard' },
+      { label: 'Biblioteca', rota: '/v2/biblioteca', icon: 'archive' },
       { label: 'Leads', rota: '/v2/leads', icon: 'mail' },
       { label: 'Adoção', rota: '/v2/adocao', icon: 'chart-funnel' },
       { label: 'Chamados', rota: '/v2/chamados', icon: 'lifebuoy' },

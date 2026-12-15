@@ -124,33 +124,6 @@ html.cdk-global-scrollblock:has(.admin-v2-painel) {
     button { min-height: 44px; max-width: 100%; }
   }
 
-  .v2-painel-formulario { display: grid; gap: 16px; }
-  .v2-painel-campo {
-    display: grid;
-    gap: 5px;
-    min-width: 0;
-    color: var(--admin-text);
-    font-size: .875rem;
-    font-weight: 600;
-
-    :is(input, select, textarea) {
-      width: 100%;
-      min-height: 42px;
-      padding: 8px 10px;
-      border: 1px solid var(--admin-input-border);
-      border-radius: 6px;
-      background: var(--admin-surface);
-      font: inherit;
-      font-weight: 400;
-    }
-
-    textarea { resize: vertical; }
-    :is(input, select, textarea):focus-visible {
-      outline: 2px solid var(--admin-primary);
-      outline-offset: 2px;
-    }
-    :is(input, select, textarea):disabled { opacity: .65; }
-  }
 }
 
 @keyframes admin-v2-painel-entrada {

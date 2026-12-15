@@ -11,6 +11,7 @@ import { AuditoriaApi, CamposAuditoria, DetalheAuditoria } from './auditoria.api
 import { acoes, ator, auditoriaData, categorias, formatarValor, recurso, resultados, rotulo } from './auditoria-rotulos';
 
 const campos = {
+  tipo: 'Tipo de modelo', codigo: 'Código do modelo',
   operacao: 'Operação específica', motivo: 'Motivo', estado: 'Estado do caso', caso: 'Caso de regularização',
   modulo: 'Módulo', ativo: 'Ativo', interna: 'Resposta interna', status: 'Situação',
   precoCentavos: 'Preço registrado', beneficioId: 'Identificador do benefício', compraId: 'Referência da compra',
@@ -26,7 +27,13 @@ function comparacao(detalhe: DetalheAuditoria) {
   let antes: CamposAuditoria = {};
   let depois: CamposAuditoria = {};
   let rotulos: Record<string, string> = {};
-  if (detalhe.evento.acao === 'MODULO_EMPRESA_ALTERADO') {
+  if (detalhe.evento.recurso === 'BIBLIOTECA') {
+    antes = { ativo: dados['ativoAntes'] as boolean, publicado: dados['publicadoAntes'] as boolean,
+      revisao: dados['revisaoAnterior'] as number };
+    depois = { ativo: dados['ativo'] as boolean, publicado: dados['publicado'] as boolean,
+      revisao: dados['revisao'] as number };
+    rotulos = { ativo: 'Ativo', publicado: 'Publicado', revisao: 'Revisão do modelo' };
+  } else if (detalhe.evento.acao === 'MODULO_EMPRESA_ALTERADO') {
     antes = (dados['antes'] as CamposAuditoria) ?? {};
     depois = (dados['depois'] as CamposAuditoria) ?? {};
     rotulos = camposModulo;

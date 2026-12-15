@@ -68,3 +68,10 @@ Use `ReactiveFormsModule` com controles tipados e `Validators` em formulários c
 - `cnpjFormatado('12345678000195')` usa a máscara após validação do número. Valores existentes com pontuação, números inválidos e formatos desconhecidos permanecem como recebidos.
 - `rotulo` mapeia os estados de exibição do domínio e usa o texto de fallback para códigos desconhecidos. `rotulosCriterios` e `progressoDosCriterios` descrevem critérios efetivos de Adoção. [Rótulos](../../src/app/v2/empresa.model.ts)
 - `DatePipe` e `formatDate` usam `pt-BR` nos formatos `dd/MM/yyyy` e `dd/MM/yyyy HH:mm`. Preserve a distinção entre data civil e instante. Mostre ausência de forma explícita. Use quebra de texto em nomes, endereços e e-mails. [Exemplo](../../src/app/v2/empresa-perfil.component.html)
+
+
+## Formulário da Biblioteca
+
+A [Biblioteca](../../src/app/v2/biblioteca/biblioteca-lista.component.ts) usa `V2CabecalhoPagina`, `V2Lista`, `V2Busca`, `V2FerramentasFiltro`, `V2Badge`, `V2Estado`, `V2Secao` e `PainelLateral`. A variante textual de `CampoFiltro` usa `tipo: 'text'` para uma entrada de até 150 caracteres. O valor só entra na consulta após aplicar.
+
+O [editor](../../src/app/v2/biblioteca/biblioteca-editor.component.html) usa `MatStepper`, com orientação vertical na largura da gaveta mobile, e agrupa campos em seções V2. A classe `v2-formulario-pagina` disponibiliza os estilos de campos do painel em formulários de página. `BibliotecaCamposComponent` compõe a configuração nas etapas de edição, revisão e detalhe de produto e serviço. Seus descritores pertencem ao template V1 da Biblioteca.

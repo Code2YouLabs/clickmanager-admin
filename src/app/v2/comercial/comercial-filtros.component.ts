@@ -6,7 +6,7 @@ import { PainelLateralComponent } from '../painel-lateral';
 import { Filtros } from './comercial.api';
 
 export interface CampoFiltro {
-  chave: string; rotulo: string; tipo?: 'date' | 'number'; opcoes?: Record<string, string>;
+  chave: string; rotulo: string; tipo?: 'date' | 'number' | 'text'; opcoes?: Record<string, string>;
 }
 
 @Component({
@@ -24,6 +24,8 @@ export interface CampoFiltro {
               </select>
             } @else if (campo.tipo === 'number') {
               <input type="number" min="1" step="1" [name]="campo.chave" [ngModel]="valores[campo.chave]" (ngModelChange)="valores[campo.chave] = $event == null ? '' : String($event)">
+            } @else if (campo.tipo === 'text') {
+              <input maxlength="150" [name]="campo.chave" [(ngModel)]="valores[campo.chave]">
             } @else {
               <input type="date" [name]="campo.chave" [(ngModel)]="valores[campo.chave]">
             }
@@ -56,6 +58,6 @@ export class ComercialFiltrosComponent {
       this.erro = 'Informe um intervalo de datas válido.';
       return;
     }
-    this.ref.close(this.valores);
+    this.ref.close(Object.fromEntries(Object.entries(this.valores).map(([chave, valor]) => [chave, valor.trim()])));
   }
 }
