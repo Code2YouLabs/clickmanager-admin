@@ -1,0 +1,11 @@
+:host { display: grid; gap: 16px; min-width: 0; }
+.grupos-v2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.texto-v2, dd, a, button { overflow-wrap: anywhere; }
+.dados-v2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; margin: 0; }
+.dados-v2 dt { color: var(--admin-text-secondary); }
+.dados-v2 dd { margin: 4px 0 0; }

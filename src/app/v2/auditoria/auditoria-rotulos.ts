@@ -1,6 +1,7 @@
 import { EventoAuditoria, ValorAuditoria } from './auditoria.api';
 
 export const acoes: Record<string, string> = {
+  LEAD_STATUS_ALTERADO: 'Situação do lead alterada',
   ADMIN_BOOTSTRAP: 'Primeiro administrador criado', ADMIN_LOGIN_SUCESSO: 'Acesso ao Admin',
   ADMIN_LOGIN_FALHA: 'Acesso ao Admin recusado', ADMIN_LOGOUT: 'Sessão administrativa encerrada',
   ADMIN_CRIADO: 'Administrador criado', ADMIN_ALTERADO: 'Administrador atualizado',
@@ -23,13 +24,14 @@ export const categorias: Record<string, string> = {
   IDENTIDADE: 'Identidade', ATENDIMENTO: 'Atendimento',
 };
 export const recursos: Record<string, string> = {
-  ADMINISTRADOR: 'Administrador', SESSAO: 'Sessão', PLANO: 'Plano', BENEFICIO: 'Benefício',
+  LEAD: 'Lead', ADMINISTRADOR: 'Administrador', SESSAO: 'Sessão', PLANO: 'Plano', BENEFICIO: 'Benefício',
   APLICACAO_BENEFICIO: 'Aplicação de benefício', CHAMADO: 'Chamado', NOTIFICACAO: 'Notificação',
   POLITICA_TRIAL: 'Política de experimentação', CONCESSAO_COMERCIAL: 'Concessão', PAGAMENTO_COMERCIAL: 'Pagamento',
   MODULO_EMPRESA: 'Módulo', ATIVIDADE: 'Atividade', USUARIO_EMPRESA: 'Usuário da empresa',
 };
 export const resultados: Record<string, string> = { CONCLUIDO: 'Concluído', REJEITADO: 'Rejeitado', PERSISTIDO: 'Persistido' };
 const valores: Record<string, string> = {
+  NOVO: 'Novo', EM_CONTATO: 'Em contato', QUALIFICADO: 'Qualificado', CONVERTIDO: 'Convertido', DESCARTADO: 'Descartado',
   HABILITAR: 'Habilitar', DESABILITAR: 'Desabilitar', REVOGAR: 'Revogar direito', CONCEDER: 'Conceder direito',
   CONCEDER_E_HABILITAR: 'Conceder e habilitar', REVOGAR_SESSOES: 'Revogar sessões',
   SOLICITAR_RECUPERACAO: 'Solicitar recuperação', REGULARIZACAO_ASSISTIDA: 'Regularização assistida',

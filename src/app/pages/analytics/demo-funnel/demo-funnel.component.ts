@@ -1,7 +1,8 @@
+import { V2CabecalhoPagina } from 'src/app/v2/v2-cabecalho-pagina';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ToastrService } from 'src/app/services/toastr.service';
 import { finalize, forkJoin } from 'rxjs';
 import { DesignSystemIconsModule } from 'src/app/shared/design-system-icons.module';
@@ -70,12 +71,13 @@ type MetricKey =
 @Component({
   selector: 'app-demo-funnel',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, DesignSystemIconsModule, MaterialModule],
+  imports: [CommonModule, FormsModule, RouterModule, DesignSystemIconsModule, MaterialModule, V2CabecalhoPagina],
   templateUrl: './demo-funnel.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './demo-funnel.component.scss'
 })
 export class DemoFunnelComponent implements OnInit {
+  protected readonly v2 = inject(ActivatedRoute, { optional: true })?.snapshot.data['v2'] === true;
   readonly presetOptions: Array<{ value: PeriodPreset; label: string }> = [
     { value: 'TODAY', label: 'Hoje' },
     { value: 'LAST_7_DAYS', label: '7 dias' },

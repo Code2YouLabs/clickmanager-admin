@@ -52,9 +52,9 @@ export class V2ShellComponent {
   protected readonly grupos = [
     { nome: 'Plataforma', itens: [
       { label: 'Empresas', rota: '/v2/empresas', icon: 'building' },
-      { label: 'Dashboard', rota: '/dashboard', icon: 'layout-dashboard' },
-      { label: 'Leads', rota: '/leads', icon: 'mail' },
-      { label: 'Adoção', rota: '/adocao', icon: 'chart-funnel' },
+      { label: 'Dashboard', rota: '/v2/dashboard', icon: 'layout-dashboard' },
+      { label: 'Leads', rota: '/v2/leads', icon: 'mail' },
+      { label: 'Adoção', rota: '/v2/adocao', icon: 'chart-funnel' },
       { label: 'Chamados', rota: '/v2/chamados', icon: 'lifebuoy' },
       { label: 'Atividades', rota: '/v2/atividades', icon: 'timeline' },
     ] },
@@ -68,14 +68,13 @@ export class V2ShellComponent {
     ] },
     { nome: 'Administração', itens: [
       { label: 'Auditoria', rota: '/v2/auditoria', icon: 'file-description' },
-      { label: 'Administradores', rota: '/administradores', icon: 'users' },
-      { label: 'Notificações', rota: '/notificacoes', icon: 'bell-ringing' },
-      { label: 'Configurações', rota: '/configuracoes', icon: 'adjustments-cog' },
+      { label: 'Administradores', rota: '/v2/administradores', icon: 'users' },
+      { label: 'Notificações', rota: '/v2/notificacoes', icon: 'bell-ringing' },
+      { label: 'Configurações', rota: '/v2/configuracoes', icon: 'adjustments-cog' },
     ] },
     { nome: 'Ferramentas', itens: [
-      { label: 'Landing Analytics', rota: '/landing-acessos', icon: 'world-www' },
-      { label: 'Onboarding', rota: '/onboarding/catalogo', icon: 'sparkles' },
-      { label: 'Demo SmartCalc', rota: '/demo-smartcalc', icon: 'chart-bar' },
+      { label: 'Landing Analytics', rota: '/v2/landing-acessos', icon: 'world-www' },
+      { label: 'Demo SmartCalc', rota: '/v2/demo-smartcalc', icon: 'chart-bar' },
     ] },
   ];
 

@@ -1,3 +1,4 @@
+import { V2CabecalhoPagina } from '../../v2/v2-cabecalho-pagina';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,14 +10,16 @@ import { PasswordVisibilityComponent } from '../../ui/password-visibility';
 
 @Component({
   standalone: true,
-  imports: [AsyncPipe, DatePipe, MaterialModule, ReactiveFormsModule, PasswordVisibilityComponent],
+  imports: [AsyncPipe, DatePipe, MaterialModule, ReactiveFormsModule, PasswordVisibilityComponent, V2CabecalhoPagina],
   templateUrl: './minha-conta.component.html',
   styleUrl: './administradores.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class MinhaContaComponent {
   readonly auth = inject(AuthService);
-  readonly obrigatoria = inject(ActivatedRoute).snapshot.data['trocaObrigatoria'] === true;
+  private readonly dadosRota = inject(ActivatedRoute).snapshot.data;
+  readonly obrigatoria = this.dadosRota['trocaObrigatoria'] === true;
+  readonly v2 = this.dadosRota['v2'] === true;
   readonly form = inject(NonNullableFormBuilder).group({
     senhaAtual: ['', Validators.required],
     novaSenha: ['', Validators.required],

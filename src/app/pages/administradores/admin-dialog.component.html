@@ -1,6 +1,19 @@
-<h2 mat-dialog-title>{{ titulo }}</h2>
-<form [formGroup]="form" (ngSubmit)="salvar()">
-  <mat-dialog-content class="admin-form">
+@if (acao.lateral) {
+  <app-v2-painel-lateral [titulo]="titulo" [fechamentoBloqueado]="enviando">
+    <form id="form-conta-admin" class="admin-form v2-painel-formulario" (submit)="$event.preventDefault(); salvar()">
+      <ng-container *ngTemplateOutlet="campos" />
+    </form>
+    <ng-container painel-rodape><ng-container *ngTemplateOutlet="acoes" /></ng-container>
+  </app-v2-painel-lateral>
+} @else {
+  <h2 mat-dialog-title>{{ titulo }}</h2>
+  <form (submit)="$event.preventDefault(); salvar()">
+    <mat-dialog-content class="admin-form"><ng-container *ngTemplateOutlet="campos" /></mat-dialog-content>
+    <mat-dialog-actions align="end"><ng-container *ngTemplateOutlet="acoes" /></mat-dialog-actions>
+  </form>
+}
+<ng-template #campos>
+  <div [formGroup]="form" class="admin-form">
     @if (conta) {
       <p><strong>{{ conta.nome }}</strong><br>{{ conta.email }}</p>
     }
@@ -46,12 +59,12 @@
       <mat-checkbox formControlName="confirmado">Confirmo a alteração desta conta</mat-checkbox>
     }
     @if (erro) { <p class="text-error" role="alert">{{ erro }}</p> }
-  </mat-dialog-content>
-  <mat-dialog-actions align="end">
+  </div>
+</ng-template>
+<ng-template #acoes>
     <button mat-button type="button" mat-dialog-close [disabled]="enviando">Cancelar</button>
-    <button mat-flat-button color="primary" type="submit"
+    <button mat-flat-button color="primary" type="submit" [attr.form]="acao.lateral ? 'form-conta-admin' : null"
       [class.admin-destructive]="acao.tipo === 'situacao' && conta?.ativo" [disabled]="enviando">
       {{ enviando ? 'Salvando…' : (acao.tipo === 'situacao' ? titulo : 'Salvar') }}
     </button>
-  </mat-dialog-actions>
-</form>
+</ng-template>

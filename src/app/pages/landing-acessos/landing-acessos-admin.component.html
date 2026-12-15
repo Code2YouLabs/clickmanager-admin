@@ -1,8 +1,9 @@
 <div class="landing-access-shell">
+  @if (v2) { <app-v2-cabecalho-pagina contexto="Ferramentas" titulo="Acessos da landing" /> }
   <section class="hero">
     <div>
-      <span class="eyebrow">Analytics da landing</span>
-      <h1>Acessos da landing page</h1>
+      @if (!v2) {       <span class="eyebrow">Analytics da landing</span> }
+      @if (!v2) {       <h1>Acessos da landing page</h1> }
       <p>
         Acompanhe o funil entre landing, abertura do formulário e cadastros concluídos,
         além da distribuição da audiência por dispositivo, navegador, sistema operacional e origem.

@@ -34,10 +34,10 @@ function comparacao(detalhe: DetalheAuditoria) {
     antes = { habilitado: dados['habilitadoAntes'] as boolean | null };
     depois = { habilitado: dados['habilitadoDepois'] as boolean | null };
     rotulos = { habilitado: 'Habilitação da conta' };
-  } else if (detalhe.evento.acao === 'CHAMADO_STATUS_ALTERADO') {
+  } else if (['CHAMADO_STATUS_ALTERADO', 'LEAD_STATUS_ALTERADO'].includes(detalhe.evento.acao)) {
     antes = { status: dados['statusAnterior'] as string | null };
     depois = { status: dados['status'] as string | null };
-    rotulos = { status: 'Situação do chamado' };
+    rotulos = { status: detalhe.evento.acao === 'LEAD_STATUS_ALTERADO' ? 'Situação do lead' : 'Situação do chamado' };
   }
   return Object.entries(rotulos).filter(([chave]) => antes[chave] !== undefined || depois[chave] !== undefined)
     .map(([chave, label]) => ({ label, antes: formatarValor(chave, antes[chave]), depois:

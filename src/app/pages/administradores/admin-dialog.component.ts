@@ -1,3 +1,5 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { PainelLateralComponent } from '../../v2/painel-lateral';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -11,13 +13,13 @@ export type AdminAcao = { tipo: 'novo' } | { tipo: 'editar' | 'situacao' | 'senh
 
 @Component({
   standalone: true,
-  imports: [MaterialModule, ReactiveFormsModule, PasswordVisibilityComponent],
+  imports: [MaterialModule, ReactiveFormsModule, PasswordVisibilityComponent, NgTemplateOutlet, PainelLateralComponent],
   templateUrl: './admin-dialog.component.html',
   styleUrl: './administradores.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class AdminDialogComponent {
-  readonly acao = inject<AdminAcao>(MAT_DIALOG_DATA);
+  readonly acao = inject<AdminAcao & { lateral?: boolean }>(MAT_DIALOG_DATA);
   readonly conta = this.acao.tipo === 'novo' ? null : this.acao.conta;
   private readonly dialog = inject<MatDialogRef<AdminDialogComponent, { emailAlterado: boolean }>>(MatDialogRef);
   private readonly api = inject(AdministradoresService);

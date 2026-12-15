@@ -1,5 +1,6 @@
-<main class="admin-conta" [class.admin-conta--obrigatoria]="obrigatoria">
-  <h1>{{ obrigatoria ? 'Altere sua senha para continuar' : 'Minha conta' }}</h1>
+@if (v2) { <app-v2-cabecalho-pagina contexto="Administração" titulo="Minha conta" /> }
+<section class="admin-conta" [class.admin-conta--obrigatoria]="obrigatoria">
+  @if (!v2) { <h1>{{ obrigatoria ? 'Altere sua senha para continuar' : 'Minha conta' }}</h1> }
   @if (auth.conta$ | async; as conta) {
     @if (!obrigatoria) {
       <dl class="admin-conta__dados">
@@ -40,4 +41,4 @@
       </form>
     </mat-card-content>
   </mat-card>
-</main>
+</section>
