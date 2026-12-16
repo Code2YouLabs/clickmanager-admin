@@ -1,0 +1,9 @@
+identidade-inventario-legado.sql
+resultado agregado, linhas=3, colunas=2
+inventario-transicao.sql
+resultado agregado, linhas=9, colunas=14
+resultado agregado, linhas=1, colunas=8
+resultado agregado, linhas=0, colunas=7
+resultado agregado, linhas=0, colunas=5
+resultado agregado, linhas=9, colunas=7
+changesets=328, empresa=1, versaoSessao=3, pagamento=199.00, contratos=1, biblioteca=177

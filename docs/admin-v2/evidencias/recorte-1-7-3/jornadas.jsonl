@@ -1,0 +1,43 @@
+{"nome":"fronteira ERP no Admin","estado":"OK"}
+{"nome":"fronteira Admin no ERP","estado":"OK"}
+{"nome":"diretório anônimo recusado","estado":"OK"}
+{"nome":"webhook Asaas com segredo inválido","estado":"OK"}
+{"nome":"oferta pública e planos","estado":"OK"}
+{"nome":"comparação Gráfica","legadoPermitido":true,"estadoNucleo":"BLOQUEADO","legadoAmbiguo":true}
+{"nome":"comparação Depósito","legadoPermitido":true,"estadoNucleo":"BLOQUEADO","legadoAmbiguo":true}
+{"nome":"comparação comercial sintética sem mudar o decisor","estado":"OK"}
+{"nome":"Admin cria conta, exige troca e revoga sessão anterior","estado":"OK"}
+{"nome":"Gráfica — onboarding, trial e perfil","estado":"OK"}
+{"nome":"Depósito — onboarding, trial e perfil","estado":"OK"}
+{"nome":"Gráfica importa Biblioteca","estado":"OK"}
+{"nome":"Depósito catálogo aplicável e sem acesso à Biblioteca gráfica","estado":"OK"}
+{"nome":"Gráfica — cliente, orçamento e pedido","estado":"OK"}
+{"nome":"Depósito — entrada e reserva de estoque","estado":"OK"}
+{"nome":"Depósito — cliente, orçamento e pedido","estado":"OK"}
+{"nome":"Gráfica — recebimento de pedido","estado":"OK"}
+{"nome":"Admin navegador dashboard","estado":"OK"}
+{"nome":"Admin navegador empresas","estado":"OK"}
+{"nome":"Admin navegador adocao","estado":"OK"}
+{"nome":"Admin navegador leads","estado":"OK"}
+{"nome":"Admin navegador chamados","estado":"OK"}
+{"nome":"Admin navegador atividades","estado":"OK"}
+{"nome":"Admin navegador auditoria","estado":"OK"}
+{"nome":"Admin navegador biblioteca","estado":"OK"}
+{"nome":"Admin navegador notificacoes","estado":"OK"}
+{"nome":"Admin navegador configuracoes","estado":"OK"}
+{"nome":"Admin navegador administradores","estado":"OK"}
+{"nome":"Admin navegador minha-conta","estado":"OK"}
+{"nome":"Admin navegador comercial","estado":"OK"}
+{"nome":"Admin navegador experimentacao","estado":"OK"}
+{"nome":"Admin navegador planos","estado":"OK"}
+{"nome":"Admin navegador contratacoes","estado":"OK"}
+{"nome":"Admin navegador pagamentos","estado":"OK"}
+{"nome":"Admin navegador beneficios","estado":"OK"}
+{"nome":"Admin navegador landing-acessos","estado":"OK"}
+{"nome":"Admin navegador demo-smartcalc","estado":"OK"}
+{"nome":"Admin navegador empresas/<id>/usuarios","estado":"OK"}
+{"nome":"Admin navegador empresas/<id>/modulos","estado":"OK"}
+{"nome":"Bearer Admin ausente fora das origens do ensaio","estado":"OK"}
+{"nome":"Gráfica navegador — compartilhamento local por Clipboard","estado":"OK"}
+{"nome":"App navegador grafica","estado":"OK"}
+{"nome":"App navegador deposito","estado":"OK"}
