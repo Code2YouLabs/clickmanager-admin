@@ -2,7 +2,7 @@
   <app-v2-politica-trial />
 } @else if (empresa() === null) {
   <app-v2-cabecalho-pagina [titulo]="titulo" contexto="Comercial">
-    @if (tipo === 'pagamentos') { <a cabecalho-acao mat-stroked-button routerLink="/pagamentos">Pagamentos legados</a> }
+    @if (tipo === 'pagamentos') { <a cabecalho-acao mat-stroked-button routerLink="/v2/pagamentos/legados">Pagamentos legados</a> }
   </app-v2-cabecalho-pagina>
 }
 @let recurso = lista();

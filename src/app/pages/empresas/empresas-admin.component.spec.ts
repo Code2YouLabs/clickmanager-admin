@@ -143,7 +143,6 @@ function resumo(id: number): AdminEmpresaResumo {
     responsavelNome: null,
     responsavelEmail: null,
     responsavelTelefone: null,
-    mrr: 9900
   };
 }
 

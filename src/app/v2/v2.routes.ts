@@ -12,7 +12,7 @@ export const V2_ROUTES: Routes = [{
   loadComponent: () => import('./v2-shell.component').then(m => m.V2ShellComponent),
   canActivateChild: [AuthGuard],
   children: [
-    { path: '', pathMatch: 'full', redirectTo: 'empresas' },
+    { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     { path: 'landing-acessos', data: { v2: true }, loadComponent: () => import('../pages/landing-acessos/landing-acessos-admin.component').then(m => m.LandingAcessosAdminComponent) },
     { path: 'demo-smartcalc', data: { v2: true }, loadComponent: () => import('../pages/analytics/demo-funnel/demo-funnel.component').then(m => m.DemoFunnelComponent) },
     { path: 'dashboard', loadComponent: () => import('./global/dashboard.component').then(m => m.DashboardComponent) },
@@ -27,6 +27,10 @@ export const V2_ROUTES: Routes = [{
     { path: 'minha-conta', data: { v2: true }, loadComponent: () => import('../pages/administradores/minha-conta.component').then(m => m.MinhaContaComponent) },
     { path: 'comercial/ocorrencias', loadComponent: () => import('./comercial/ocorrencias-comerciais.component').then(m => m.OcorrenciasComerciaisComponent) },
     { path: 'comercial', loadComponent: () => import('./comercial/visao-comercial.component').then(m => m.VisaoComercialComponent) },
+    { path: 'pagamentos/legados', loadComponent: () => import('../pages/pagamentos/pagamentos-admin.component')
+      .then(m => m.PagamentosAdminComponent) },
+    { path: 'beneficios/operacoes-legadas', loadComponent: () => import('../pages/cobranca-beneficios/cobranca-beneficios-admin.component')
+      .then(m => m.CobrancaBeneficiosAdminComponent) },
     { path: 'chamados', data: { gestao: 'chamados' }, loadComponent: gestao },
     { path: 'auditoria', loadComponent: auditoria },
     { path: 'atividades', data: { gestao: 'atividades' }, loadComponent: gestao },

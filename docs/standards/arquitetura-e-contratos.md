@@ -13,11 +13,11 @@ O bootstrap chama `bootstrapApplication`. O `ApplicationConfig` registra router,
 | [`services`](../../src/app/services) e [`interceptors`](../../src/app/interceptors) | Fronteira HTTP, autenticação, loading, mensagens de erro e serviços compartilhados. |
 | [`components`](../../src/app/components), [`shared`](../../src/app/shared) e [`ui`](../../src/app/ui) | Componentes e integrações locais antes de considerar nova abstração. |
 
-Dentro do V2, use nomes do domínio em português como `EmpresaContexto` e `DiretorioComponent`, entradas/saídas tipadas, arquivos próximos ao consumidor e testes `*.spec.ts` ao lado da implementação. Preserve os nomes dos DTOs e as convenções das áreas existentes. Mantenha o I/O no cliente ou serviço correspondente. Signals fornecem leitura e projeção síncronas, RxJS compõe consultas e cancela requisições obsoletas. A convivência com rotas, componentes e providers legados continua sendo parte do projeto. A migração dessas áreas fica a cargo de entregas próprias.
+Dentro do V2, use nomes do domínio em português como `EmpresaContexto` e `DiretorioComponent`, entradas/saídas tipadas, arquivos próximos ao consumidor e testes `*.spec.ts` ao lado da implementação. Preserve os nomes dos DTOs e as convenções das áreas existentes. Mantenha o I/O no cliente ou serviço correspondente. Signals fornecem leitura e projeção síncronas, RxJS compõe consultas e cancela requisições obsoletas. Rotas antigas equivalentes redirecionam para o V2. Capacidades ainda pendentes de equivalência comercial usam o shell V2.
 
 ## Navegação híbrida
 
-- `/v2` redireciona para `/v2/empresas`. `/v2/empresas/:empresaId` redireciona para `visao-geral`. Os outros filhos hoje são `dados` e `adocao`. As rotas globais existentes seguem no Admin atual.
+- `/`, `/dashboard` e `/v2` levam a `/v2/dashboard`. `/v2/empresas/:empresaId` abre `visao-geral`. URLs históricas de chamados levam o identificador em `gestao_chamados_id`. A troca obrigatória preserva o destino interno em `continuar` até o novo login.
 - Acima de 900 px o menu global fica em modo lateral. Fora da empresa, usa a preferência de expansão. Na empresa, recolhe em trilho de ícones e mostra o painel contextual ao lado. O acionador mostra ou oculta o painel contextual sem alterar a preferência global.
 - Até 900 px a única gaveta em modo overlay apresenta o menu global ou contextual. A barra global usa Deep Teal escuro. No contexto a barra usa o tom contextual, identifica a empresa e oferece troca compacta. O menu da conta inclui Minha conta e Sair.
 - A seleção usa `RouterLink`, `RouterLinkActive` e `aria-current`. Preserve foco na abertura e restauração após Escape. Utilize o menu contextual para páginas de empresa e conserve os destinos globais no trilho.

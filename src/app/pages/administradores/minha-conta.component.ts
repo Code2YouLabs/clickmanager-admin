@@ -17,7 +17,8 @@ import { PasswordVisibilityComponent } from '../../ui/password-visibility';
 })
 export class MinhaContaComponent {
   readonly auth = inject(AuthService);
-  private readonly dadosRota = inject(ActivatedRoute).snapshot.data;
+  private readonly rota = inject(ActivatedRoute).snapshot;
+  private readonly dadosRota = this.rota.data;
   readonly obrigatoria = this.dadosRota['trocaObrigatoria'] === true;
   readonly v2 = this.dadosRota['v2'] === true;
   readonly form = inject(NonNullableFormBuilder).group({
@@ -38,7 +39,7 @@ export class MinhaContaComponent {
     }
     this.erro = '';
     this.enviando = true;
-    this.auth.trocarSenha(senhaAtual, novaSenha).pipe(finalize(() => this.enviando = false)).subscribe({
+    this.auth.trocarSenha(senhaAtual, novaSenha, this.rota.queryParamMap.get('continuar')).pipe(finalize(() => this.enviando = false)).subscribe({
       error: erro => this.erro = erro?.userMessage || 'Não foi possível alterar a senha.',
     });
   }

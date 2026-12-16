@@ -1,4 +1,7 @@
 <app-v2-cabecalho-pagina [titulo]="titulo" contexto="Comercial">
+  @if (!planos) {
+    <a cabecalho-acao mat-stroked-button routerLink="/v2/beneficios/operacoes-legadas">Aplicações manuais</a>
+  }
   <app-v2-acao-cabecalho cabecalho-acao [texto]="acaoCadastro" [desabilitada]="catalogo().estado !== 'pronto'"
     (acionar)="editar()">
     <i-tabler name="plus" aria-hidden="true" />

@@ -12,6 +12,7 @@ import { decodeToken } from '../utils/token.util';
 import { JwtPayload } from '../pages/authentication/jwt-payload.interface';
 import { BillingStateService } from '../pages/billing/services/billing-state.service';
 import { FeatureFlagService } from './feature-flag.service';
+import { DESTINO_ADMIN, destinoAdmin, entradaAdmin } from './destino-admin';
 
 const ADMIN_EMPRESA = 'ADMIN_EMPRESA';
 
@@ -34,7 +35,7 @@ export class AuthService {
     this.initJwt();
   }
 
-  login(email: string, password: string, lembrar = false, destino = '/dashboard'): Observable<ContaAdmin> {
+  login(email: string, password: string, lembrar = false, destino = DESTINO_ADMIN): Observable<ContaAdmin> {
     return this.authApi.login(email, password).pipe(
       map(tokens => {
         this.tokenStorage.limparTokens();
@@ -42,10 +43,8 @@ export class AuthService {
         this.tokenStorage.salvarTokens(tokens.accessToken);
         this.initJwt();
         this.atualizarConta(tokens.conta);
-        const rota = destino.startsWith('/') && !destino.startsWith('//') && !destino.includes('\\')
-          && !destino.startsWith('/login') && !destino.startsWith('/authentication')
-          && !destino.startsWith('/alterar-senha') ? destino : '/dashboard';
-        void this.router.navigateByUrl(tokens.conta.trocaObrigatoria ? '/alterar-senha' : rota);
+        const rota = destinoAdmin(destino);
+        void this.router.navigateByUrl(tokens.conta.trocaObrigatoria ? entradaAdmin('/alterar-senha', rota) : rota);
         return tokens.conta;
       })
     );
@@ -83,18 +82,18 @@ export class AuthService {
     });
   }
 
-  trocarSenha(senhaAtual: string, novaSenha: string): Observable<void> {
+  trocarSenha(senhaAtual: string, novaSenha: string, continuar?: string | null): Observable<void> {
     return this.authApi.trocarSenha(senhaAtual, novaSenha).pipe(
       tap(() => {
-        this.encerrarSessaoLocal();
+        this.encerrarSessaoLocal(continuar);
         this.toastr.success('Senha alterada. Entre novamente.');
       })
     );
   }
 
-  encerrarSessaoLocal(): void {
+  encerrarSessaoLocal(continuar?: string | null): void {
     this.limparSessao();
-    void this.router.navigateByUrl('/login');
+    void this.router.navigateByUrl(entradaAdmin('/login', continuar));
   }
 
   private limparSessao(): void {

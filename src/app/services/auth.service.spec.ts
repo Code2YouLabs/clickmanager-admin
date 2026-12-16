@@ -122,7 +122,7 @@ describe('AuthService identidade individual', () => {
     const { servico, api, rota } = montar();
     servico.login(conta.email, 'fixture-inicial', false, '/empresas').subscribe();
     expect(api.login).toHaveBeenCalledWith(conta.email, 'fixture-inicial');
-    expect(rota.navigateByUrl).toHaveBeenCalledOnceWith('/alterar-senha');
+    expect(rota.navigateByUrl).toHaveBeenCalledOnceWith('/alterar-senha?continuar=%2Fempresas');
     expect(servico.getUsuarioNome()).toBe(conta.nome);
     expect(servico.getJwtId()).toBe(conta.id);
   });

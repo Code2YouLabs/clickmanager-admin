@@ -4,7 +4,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { BehaviorSubject, switchMap } from 'rxjs';
-import { AdminDashboardResumoResponse } from '../../pages/dashboards/models/admin-dashboard.model';
 import { AdminLeadsService } from '../../pages/leads/services/admin-leads.service';
 import { LOCAL_HTTP_LOADING } from '../../interceptors/loading.interceptor';
 import { ApiService } from '../../services/api.service';
@@ -12,6 +11,13 @@ import { carregar, EmpresasApi } from '../empresas.api';
 import { V2CabecalhoPagina } from '../v2-cabecalho-pagina';
 import { V2Indicadores } from '../v2-indicadores';
 import { V2Estado, V2Secao } from '../v2-ui';
+
+interface ResumoSuporteDashboard {
+  abertos: number;
+  urgentes: number;
+  aguardandoCliente: number;
+  semRespostaAdmin: number;
+}
 
 @Component({
   imports: [MatButtonModule, RouterLink, V2CabecalhoPagina, V2Indicadores, V2Estado, V2Secao],
@@ -80,7 +86,7 @@ export class DashboardComponent {
   protected readonly repetirSuporte = new BehaviorSubject<void>(undefined);
   protected readonly empresas = toSignal(this.repetirEmpresas.pipe(switchMap(() => carregar(this.empresasApi.resumo()))));
   protected readonly leads = toSignal(this.repetirLeads.pipe(switchMap(() => carregar(this.leadsApi.buscarResumo$(true)))));
-  protected readonly suporte = toSignal(this.repetirSuporte.pipe(switchMap(() => carregar(this.api.get<AdminDashboardResumoResponse['suporteResumo']>(
+  protected readonly suporte = toSignal(this.repetirSuporte.pipe(switchMap(() => carregar(this.api.get<ResumoSuporteDashboard>(
     'api/admin/dashboard/suporte', undefined, new HttpContext().set(LOCAL_HTTP_LOADING, true),
   )))));
 }

@@ -9,7 +9,7 @@ O ERP dos clientes é o ClickManager App. O ClickManager Backend fornece os cont
 - Consulte o App como referência. Quando houver ganho concreto, adapte localmente código genérico e registre a origem.
 - Uma biblioteca compartilhada, monorepo, import entre repositórios ou dependência entre frontends exige autorização específica.
 - Confira primeiro se o Admin já tem um componente adequado. Regras empresariais do App exigem avaliação de contrato antes de qualquer adaptação.
-- Preserve a compatibilidade dos fluxos globais e legados ao evoluir o V2.
+- Use o shell V2 para toda navegação administrativa. Preserve deep links autorizados e capacidades comerciais ainda vigentes durante a consolidação.
 
 ## Fontes e precedência
 

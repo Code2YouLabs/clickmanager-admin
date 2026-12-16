@@ -100,7 +100,6 @@ export class AdminEmpresasService {
       responsavelNome: raw?.['responsavelNome'] != null ? String(raw['responsavelNome']) : null,
       responsavelEmail: raw?.['responsavelEmail'] != null ? String(raw['responsavelEmail']) : null,
       responsavelTelefone: raw?.['responsavelTelefone'] != null ? String(raw['responsavelTelefone']) : null,
-      mrr: Number(raw?.['mrr'] || 0),
       dimensoes: raw?.['dimensoes'] ?? undefined
     };
   }

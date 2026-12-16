@@ -13,7 +13,7 @@ describe('AuthGuard da administração', () => {
     const guard = TestBed.inject(AuthGuard);
     const router = TestBed.inject(Router);
     guard.canActivateChild({ data: {} } as any, { url: '/empresas' } as any)
-      .subscribe(result => expect(router.serializeUrl(result as any)).toBe('/alterar-senha'));
+      .subscribe(result => expect(router.serializeUrl(result as any)).toBe('/alterar-senha?continuar=%2Fempresas'));
     guard.canActivateChild({ data: { trocaObrigatoria: true } } as any, { url: '/alterar-senha' } as any)
       .subscribe(result => expect(result).toBeTrue());
   });
