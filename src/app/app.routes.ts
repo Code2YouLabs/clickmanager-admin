@@ -23,7 +23,7 @@ const aliases: Record<string, string> = {
   notificacoes: 'notificacoes',
   configuracoes: 'configuracoes',
   planos: 'planos',
-  cupons: 'beneficios/operacoes-legadas',
+  cupons: 'beneficios',
   pagamentos: 'pagamentos/legados',
   'landing-acessos': 'landing-acessos',
   'demo-smartcalc': 'demo-smartcalc',

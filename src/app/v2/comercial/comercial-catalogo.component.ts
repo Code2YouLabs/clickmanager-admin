@@ -1,4 +1,3 @@
-import { RouterLink } from '@angular/router';
 import { Component, computed, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -27,7 +26,7 @@ import { dataCivil, mensagemComercial, mesesPlano, periodos, tiposBeneficio } fr
 type Linha = (PlanoComercial | AdminBeneficioCobrancaResponse) & { condicao: string; periodo: string; detalhe: string };
 
 @Component({
-  imports: [RouterLink, MatButtonModule, DesignSystemIconsModule, V2Badge, V2Busca, V2Estado, V2AcaoCabecalho, V2CabecalhoPagina, V2Lista, V2FerramentasFiltro],
+  imports: [MatButtonModule, DesignSystemIconsModule, V2Badge, V2Busca, V2Estado, V2AcaoCabecalho, V2CabecalhoPagina, V2Lista, V2FerramentasFiltro],
   templateUrl: './comercial-catalogo.component.html',
   styleUrl: './comercial.scss',
 })

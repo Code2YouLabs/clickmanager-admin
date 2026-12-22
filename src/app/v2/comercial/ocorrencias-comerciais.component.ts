@@ -1,16 +1,18 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { PageEvent } from '@angular/material/paginator';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, switchMap } from 'rxjs';
 import { tamanhos } from '../empresa.model';
 import { V2CabecalhoPagina } from '../v2-cabecalho-pagina';
 import { ColunaV2, V2Lista } from '../v2-lista';
 import { carregarListaPaginada } from '../v2-lista-paginada';
 import { V2Badge, V2Estado } from '../v2-ui';
-import { ComercialApi } from './comercial.api';
+import { ComercialApi, OcorrenciaComercial } from './comercial.api';
+import { PainelLateral } from '../painel-lateral';
+import { DadosRevisaoFinanceira, RevisaoFinanceiraPainelComponent } from './revisao-financeira-painel.component';
 import { deslocarDia, erroIntervalo, hojeEmSaoPaulo, periodoPredefinido, rotuloIntervalo } from '../periodo-civil';
 import { limitePeriodoComercial } from './periodo-comercial';
 
@@ -36,8 +38,7 @@ import { limitePeriodoComercial } from './periodo-comercial';
     <ng-template #celula let-linha let-coluna="coluna">
       @switch (coluna) {
         @case ('tipo') {
-          <a data-v2-linha [routerLink]="['/v2/empresas', linha.empresaId, 'pagamentos']"
-            [queryParams]="{ com_registro: linha.compraId }">{{ tipos[linha.tipo] || linha.tipo }}</a>
+          <button mat-button type="button" data-v2-linha (click)="abrir(linha)">{{ tipos[linha.tipo] || linha.tipo }}</button>
         }
         @case ('data') { {{ linha.ocorridaEm | date:'dd/MM/yyyy HH:mm':'-0300' }} }
         @case ('empresa') {
@@ -55,6 +56,8 @@ import { limitePeriodoComercial } from './periodo-comercial';
         @case ('revisao') {
           @if (linha.revisao === 'PENDENTE') {
             <app-v2-badge texto="Revisão pendente" tom="atencao" />
+          } @else if (linha.revisao === 'ENCERRADA') {
+            <app-v2-badge texto="Revisão encerrada" />
           } @else { <span data-v2-detalhe>Sem revisão registrada</span> }
         }
       }
@@ -70,7 +73,10 @@ import { limitePeriodoComercial } from './periodo-comercial';
 })
 export class OcorrenciasComerciaisComponent {
   private readonly api = inject(ComercialApi);
+  private readonly painel = inject(PainelLateral);
+  private readonly destroy = inject(DestroyRef);
   private readonly rota = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly params = toSignal(this.rota.queryParamMap, { initialValue: this.rota.snapshot.queryParamMap });
   private readonly revisao = signal(0);
   private readonly hoje = hojeEmSaoPaulo();
@@ -84,8 +90,14 @@ export class OcorrenciasComerciaisComponent {
     };
     return erroIntervalo(intervalo, limitePeriodoComercial, this.hoje) ? null : rotuloIntervalo(intervalo);
   });
-  protected readonly pagina = signal(0);
-  protected readonly tamanho = signal(20);
+  protected readonly pagina = computed(() => {
+    const pagina = Number(this.params().get('com_pagina'));
+    return Number.isInteger(pagina) && pagina >= 0 && pagina <= 2_147_483_647 ? pagina : 0;
+  });
+  protected readonly tamanho = computed(() => {
+    const tamanho = Number(this.params().get('com_tamanho'));
+    return tamanhos.includes(tamanho) ? tamanho : 20;
+  });
   protected readonly tamanhos = tamanhos;
   protected readonly mais = new Subject<void>();
   private readonly consulta = computed(() => ({
@@ -105,14 +117,24 @@ export class OcorrenciasComerciaisComponent {
     { key: 'empresa', label: 'Empresa' }, { key: 'compra', label: 'Compra', largura: '23%', inteiraNoCelular: true },
     { key: 'valor', label: 'Valor comprovado', alinhamento: 'fim' }, { key: 'revisao', label: 'Revisão' },
   ];
-  protected readonly tipos: Record<string, string> = {
+  protected readonly tipos: Partial<Record<string, string>> = {
+    DIVERGENCIA: 'Evento divergente', CONFIRMACAO: 'Confirmação divergente', RECEBIMENTO: 'Recebimento divergente',
     CANCELAMENTO: 'Cancelamento', RECUSA: 'Recusa', ESTORNO: 'Estorno integral', ESTORNO_PARCIAL: 'Estorno parcial',
     ESTORNO_EM_ANALISE: 'Estorno em análise ou negado', DISPUTA: 'Disputa ou chargeback', RESTAURACAO: 'Reversão ou restauração informada',
   };
 
+  protected abrir(ocorrencia: OcorrenciaComercial): void {
+    this.painel.abrir<RevisaoFinanceiraPainelComponent, DadosRevisaoFinanceira, boolean>(
+      RevisaoFinanceiraPainelComponent, { data: { ocorrencia, tipo: this.tipos[ocorrencia.tipo] ?? ocorrencia.tipo } },
+    ).afterClosed().pipe(takeUntilDestroyed(this.destroy)).subscribe(alterou => {
+      if (alterou) this.repetir();
+    });
+  }
+
   protected paginar(evento: PageEvent): void {
-    this.pagina.set(evento.pageSize === this.tamanho() ? evento.pageIndex : 0);
-    this.tamanho.set(evento.pageSize);
+    const pagina = evento.pageSize === this.tamanho() ? evento.pageIndex : 0;
+    void this.router.navigate([], { relativeTo: this.rota, queryParamsHandling: 'merge',
+      queryParams: { com_pagina: pagina || null, com_tamanho: evento.pageSize === 20 ? null : evento.pageSize } });
   }
 
   protected repetir(): void { this.revisao.update(revisao => revisao + 1); }

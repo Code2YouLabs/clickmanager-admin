@@ -32,27 +32,3 @@ export interface AdminSalvarBeneficioCobrancaRequest {
   validadeInicio?: string | null;
   validadeFim?: string | null;
 }
-
-export interface AdminAplicarBeneficioCobrancaEmpresaRequest {
-  empresaId: number;
-  aplicadoPorNome?: string | null;
-  observacao?: string | null;
-}
-
-export interface AdminAplicacaoBeneficioCobrancaResponse {
-  id: number;
-  empresaId: number;
-  empresaNome: string;
-  beneficioId: number;
-  codigo: string;
-  nome: string;
-  tipo: TipoBeneficioCobranca;
-  planoId: number | null;
-  planoNome: string | null;
-  todosOsPlanos: boolean;
-  aplicadoPorNome: string | null;
-  observacao: string | null;
-  aplicadoEm: string;
-  utilizadoEm: string | null;
-  ativo: boolean;
-}

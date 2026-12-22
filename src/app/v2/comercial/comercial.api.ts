@@ -60,6 +60,11 @@ export interface OcorrenciaComercial {
   id: string; empresaId: number; compraId: string; contratacaoId: number | null; tipo: string;
   ocorridaEm: string; valorComprovado: number | null; moeda: string | null; revisao: string;
 }
+export interface ParecerFinanceiro { analise: string; motivo: string; evidencia: string }
+export interface RevisaoFinanceira {
+  ocorrencia: OcorrenciaComercial; compra: Compra; fatos: Evidencia; contratacao: Contratacao | null;
+  encerramento: { parecer: ParecerFinanceiro; administradorId: number; encerradaEm: string } | null;
+}
 export interface PainelComercial {
   referencia: string; desde: string; ateExclusivo: string; horizonteDias: number;
   carteira: Record<GrupoComercial, number>; movimentos: Record<string, number>;
@@ -93,6 +98,16 @@ export class ComercialApi {
   }
   ocorrencias(filtros: Filtros, pagina: number, tamanho: number) {
     return this.get<Pagina<OcorrenciaComercial>>('/indicadores/ocorrencias', new HttpParams({ fromObject: { ...filtros, pagina, tamanho } }));
+  }
+  revisaoFinanceira(evento: OcorrenciaComercial) {
+    return this.get<RevisaoFinanceira>(this.rotaRevisao(evento), new HttpParams().set('evento', evento.id));
+  }
+  encerrarRevisaoFinanceira(evento: OcorrenciaComercial, parecer: ParecerFinanceiro) {
+    return this.api.put<RevisaoFinanceira>(this.base + this.rotaRevisao(evento),
+      { ...parecer, semEfeitoNaCobertura: true }, new HttpParams().set('evento', evento.id));
+  }
+  private rotaRevisao(evento: OcorrenciaComercial): string {
+    return `/empresas/${evento.empresaId}/pagamentos/${encodeURIComponent(evento.compraId)}/revisao`;
   }
   indicadores(filtros: Filtros) {
     return this.get<PainelComercial>('/indicadores', new HttpParams({ fromObject: filtros }));

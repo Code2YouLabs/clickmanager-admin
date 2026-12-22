@@ -29,8 +29,7 @@ export const V2_ROUTES: Routes = [{
     { path: 'comercial', loadComponent: () => import('./comercial/visao-comercial.component').then(m => m.VisaoComercialComponent) },
     { path: 'pagamentos/legados', loadComponent: () => import('../pages/pagamentos/pagamentos-admin.component')
       .then(m => m.PagamentosAdminComponent) },
-    { path: 'beneficios/operacoes-legadas', loadComponent: () => import('../pages/cobranca-beneficios/cobranca-beneficios-admin.component')
-      .then(m => m.CobrancaBeneficiosAdminComponent) },
+    { path: 'beneficios/operacoes-legadas', redirectTo: 'beneficios', pathMatch: 'full' },
     { path: 'chamados', data: { gestao: 'chamados' }, loadComponent: gestao },
     { path: 'auditoria', loadComponent: auditoria },
     { path: 'atividades', data: { gestao: 'atividades' }, loadComponent: gestao },

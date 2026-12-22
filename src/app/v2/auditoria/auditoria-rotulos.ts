@@ -17,6 +17,7 @@ export const acoes: Record<string, string> = {
   PLANO_CRIADO: 'Plano criado', PLANO_ALTERADO: 'Plano atualizado', PLANO_SITUACAO_ALTERADA: 'Disponibilidade do plano alterada',
   BENEFICIO_CRIADO: 'Benefício criado', BENEFICIO_ALTERADO: 'Benefício atualizado',
   BENEFICIO_SITUACAO_ALTERADA: 'Disponibilidade do benefício alterada', PAGAMENTO_VINCULO_CONCILIADO: 'Pagamento conciliado',
+  PAGAMENTO_REVISAO_ENCERRADA: 'Revisão financeira encerrada',
   BENEFICIO_APLICADO: 'Benefício aplicado', BENEFICIO_REMOVIDO: 'Benefício removido',
   USUARIO_EMPRESA_SEGURANCA: 'Operação de segurança de usuário', ATIVIDADE_REGISTRADA: 'Acompanhamento registrado',
   CHAMADO_RESPONDIDO: 'Resposta no chamado registrada', CHAMADO_STATUS_ALTERADO: 'Situação do chamado alterada',
