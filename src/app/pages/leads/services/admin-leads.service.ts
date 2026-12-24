@@ -1,6 +1,7 @@
-import { HttpParams } from '@angular/common/http';
+import { HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
+import { LOCAL_HTTP_LOADING } from 'src/app/interceptors/loading.interceptor';
 import { ApiService } from 'src/app/services/api.service';
 import {
   AdminLeadDetalheResponse,
@@ -18,7 +19,7 @@ export class AdminLeadsService {
 
   constructor(private readonly api: ApiService) {}
 
-  listar$(filtros: AdminListaLeadsFiltros): Observable<AdminListaLeadsResponse> {
+  listar$(filtros: AdminListaLeadsFiltros, carregamentoLocal = false): Observable<AdminListaLeadsResponse> {
     let params = new HttpParams()
       .set('pagina', String(filtros.pagina ?? 0))
       .set('tamanho', String(filtros.tamanho ?? 20));
@@ -35,20 +36,16 @@ export class AdminLeadsService {
       params = params.set('origem', filtros.origem);
     }
 
-    return this.api.get<any>(this.endpoint, params).pipe(map((raw) => this.mapLista(raw)));
+    return this.api.get<any>(this.endpoint, params, new HttpContext().set(LOCAL_HTTP_LOADING, carregamentoLocal)).pipe(map((raw) => this.mapLista(raw)));
   }
 
-  buscarPorId$(id: number): Observable<AdminLeadDetalheResponse> {
-    return this.api.get<any>(`${this.endpoint}/${id}`).pipe(map((raw) => this.mapDetalhe(raw)));
+  buscarPorId$(id: number, carregamentoLocal = false): Observable<AdminLeadDetalheResponse> {
+    return this.api.get<any>(`${this.endpoint}/${id}`, undefined, new HttpContext().set(LOCAL_HTTP_LOADING, carregamentoLocal)).pipe(map((raw) => this.mapDetalhe(raw)));
   }
 
-  buscarResumo$(): Observable<AdminLeadsResumoResponse> {
-    return this.api.get<any>(`${this.endpoint}/resumo`).pipe(map((raw) => ({
-      novos: Number(raw?.['novos'] || 0),
-      emContato: Number(raw?.['emContato'] || 0),
-      qualificados: Number(raw?.['qualificados'] || 0),
-      convertidos: Number(raw?.['convertidos'] || 0)
-    })));
+  buscarResumo$(carregamentoLocal = false): Observable<AdminLeadsResumoResponse> {
+    return this.api.get<AdminLeadsResumoResponse>(`${this.endpoint}/resumo`, undefined,
+      new HttpContext().set(LOCAL_HTTP_LOADING, carregamentoLocal));
   }
 
   atualizarStatus$(id: number, status: string): Observable<AdminLeadDetalheResponse | null> {

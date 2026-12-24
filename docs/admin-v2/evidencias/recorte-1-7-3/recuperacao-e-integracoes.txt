@@ -1,0 +1,10 @@
+Emissores originais autenticaram Admin e ERP.
+Backend reconectou após restart do PostgreSQL. Sessão Admin revogada após checkpoint.
+backup físico sintético: OK
+Cópia com emissores rotacionados recusou ambos os tokens anteriores. Novos logins Admin e ERP funcionaram.
+Startup recusou jornada habilitada com contratos desabilitados.
+Identidade isolada com sessão entre duas réplicas, cookie Secure e recusa sem CSRF. Jornada ativa na fixture.
+SMTP STARTTLS local aceitou verificação e recuperação. Recusa sintética manteve retorno neutro e sessão válida.
+Asaas simulado. Uma emissão pendente, webhook sem segredo recusado, replay autenticado idempotente e contratação única confirmada.
+Checkout e oferta apresentados no App real em 390 px.
+Logout da segunda réplica invalidou o bearer na primeira.

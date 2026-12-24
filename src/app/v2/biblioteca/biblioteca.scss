@@ -1,0 +1,32 @@
+:host { display: block; min-width: 0; }
+app-v2-cabecalho-pagina { margin-bottom: 14px; }
+mat-stepper { border: 1px solid var(--admin-border); border-radius: 9px; overflow: hidden; }
+mat-stepper i-tabler { display: block; width: 15px; height: 15px; }
+app-v2-secao + app-v2-secao { margin-top: 12px; }
+.biblioteca-campos, .biblioteca-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+fieldset {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+}
+fieldset + fieldset { margin-top: 8px; }
+fieldset > button, fieldset > app-biblioteca-campos + button { margin-top: 8px; }
+legend { padding: 0 4px; font-weight: 650; font-size: .875rem; }
+.biblioteca-valor { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.biblioteca-valor span { color: var(--admin-text-secondary); font-size: .8rem; }
+.biblioteca-rodape { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 12px 0; }
+.biblioteca-secao { margin-bottom: 12px; }
+.biblioteca-etapa { margin: 12px 0; min-width: 0; }
+.biblioteca-etapa :is(h2, p) { margin-top: 0; }
+.biblioteca-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); gap: 10px; margin: 0; }
+.biblioteca-dados dt { color: var(--admin-text-secondary); font-size: .8rem; }
+.biblioteca-dados dd { margin: 0; overflow-wrap: anywhere; }
+.biblioteca-linha { grid-column: 1 / -1; }

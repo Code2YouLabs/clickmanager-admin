@@ -22,15 +22,15 @@
   justify-content: space-between;
   gap: 16px;
   padding: 24px;
-  background: linear-gradient(135deg, #f8fbff 0%, #eef6ff 100%);
+  background: var(--admin-surface);
 }
 
 .eyebrow {
   display: inline-flex;
   padding: 7px 12px;
   border-radius: 999px;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--admin-accent-light);
+  color: var(--admin-link);
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
@@ -285,7 +285,7 @@
 
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid rgba(37, 99, 235, 0.22);
+  outline: 2px solid var(--admin-primary);
   outline-offset: 2px;
 }
 

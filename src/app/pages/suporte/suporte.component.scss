@@ -114,9 +114,9 @@
 }
 
 .ticket-item.selected {
-  border-color: #93c5fd;
-  background: #eff6ff;
-  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.08);
+  border-color: var(--admin-primary);
+  background: var(--admin-background);
+  box-shadow: inset 3px 0 var(--admin-primary);
 }
 
 .ticket-item-top,

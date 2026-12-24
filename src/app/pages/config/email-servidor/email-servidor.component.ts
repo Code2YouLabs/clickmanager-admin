@@ -1,10 +1,11 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MaterialModule } from 'src/app/material.module';
 import { CardHeaderComponent } from 'src/app/components/card-header/card-header.component';
-import { EmailServidorConfig, EmailServidorService, EmailServidorTesteRequest } from './email-servidor.service';
+import { EmailServidorConfig, EmailServidorConfigRequest, EmailServidorService, EmailServidorTesteRequest } from './email-servidor.service';
 import { ToastrService } from 'src/app/services/toastr.service';
 import { MatDialog } from '@angular/material/dialog';
 import { EmailServidorTesteDialogComponent } from './email-servidor-teste-dialog.component';
@@ -13,6 +14,7 @@ import { DsButtonComponent } from 'src/app/ui/button';
 import { DsFieldComponent } from 'src/app/ui/field';
 import { DsInputDirective } from 'src/app/ui/input';
 import { DsCheckboxComponent } from 'src/app/ui/checkbox';
+import { PasswordVisibilityComponent } from 'src/app/ui/password-visibility';
 
 type CampoEmail = 'host' | 'porta' | 'usuario' | 'senha' | 'remetente';
 
@@ -26,14 +28,18 @@ type CampoEmail = 'host' | 'porta' | 'usuario' | 'senha' | 'remetente';
     DsButtonComponent,
     DsFieldComponent,
     DsInputDirective,
-    DsCheckboxComponent
-],
+    DsCheckboxComponent,
+    PasswordVisibilityComponent,
+  ],
   templateUrl: './email-servidor.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./email-servidor.component.scss']
 })
 export class EmailServidorComponent {
+  private readonly destroyRef = inject(DestroyRef);
   form: FormGroup;
+  senhaConfigurada = false;
+  private conexaoSalva: EmailServidorConfig | null = null;
   private emailUsuario?: string;
   submitted = false;
   private mensagemPadraoTeste = 'E-mail de teste do servidor de e-mail do ClickManager. Se você recebeu esta mensagem, sua configuração está funcionando.';
@@ -54,6 +60,8 @@ export class EmailServidorComponent {
       remetente: ['', [Validators.required, Validators.email]],
       usarSsl: [true]
     });
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.validarObrigatoriedadeSenha());
     this.carregar();
     this.authService.usuario$.subscribe(usuario => {
       this.emailUsuario = usuario?.email || undefined;
@@ -66,9 +74,12 @@ export class EmailServidorComponent {
       this.form.markAllAsTouched();
       return;
     }
-    const payload = this.form.value as EmailServidorConfig;
+    const payload = this.buildConfig();
     this.emailService.atualizar(payload).subscribe({
-      next: () => this.toastr.success('Configuração de e-mail salva'),
+      next: (config) => {
+        this.atualizarEstadoSenha(config);
+        this.toastr.success('Configuração de e-mail salva');
+      },
       error: (err) => this.exibirErro(err, 'Erro ao salvar configuração de e-mail'),
     });
   }
@@ -100,18 +111,7 @@ export class EmailServidorComponent {
   }
 
   private dispararTeste(result: { emailDestino: string; mensagem: string }): void {
-    const config = this.form.getRawValue() as EmailServidorConfig & { id?: number };
-    const payload: EmailServidorTesteRequest = {
-      emailDestino: result.emailDestino,
-      mensagem: result.mensagem,
-      host: config.host,
-      porta: config.porta,
-      usuario: config.usuario,
-      senha: config.senha,
-      remetente: config.remetente,
-      usarSsl: config.usarSsl,
-      id: (config as any).id
-    };
+    const payload: EmailServidorTesteRequest = { ...this.buildConfig(), ...result };
 
     this.emailService.testarEnvio(payload).subscribe({
       next: () => {
@@ -165,11 +165,45 @@ export class EmailServidorComponent {
     this.emailService.obter().subscribe({
       next: (cfg) => {
         if (cfg) {
-          this.form.patchValue(cfg);
+          const { host, porta, usuario, remetente, usarSsl } = cfg;
+          this.form.patchValue({ host, porta, usuario, remetente, usarSsl });
         }
+        this.atualizarEstadoSenha(cfg);
       },
       error: (err) => this.exibirErro(err, 'Não foi possível carregar configuração de e-mail'),
     });
+  }
+
+  private buildConfig(): EmailServidorConfigRequest {
+    const { host, porta, usuario, senha, remetente, usarSsl } = this.form.getRawValue();
+    return { host, porta: Number(porta), usuario, remetente, usarSsl, ...(senha ? { senha } : {}) };
+  }
+
+  private atualizarEstadoSenha(config: EmailServidorConfig | null): void {
+    this.conexaoSalva = config;
+    this.senhaConfigurada = config?.senhaConfigurada === true;
+    this.senhaControl.reset('', { emitEvent: false });
+    this.validarObrigatoriedadeSenha();
+  }
+
+  get conexaoAlterada(): boolean {
+    if (!this.conexaoSalva) {
+      return false;
+    }
+    const { host, porta, usuario, usarSsl } = this.buildConfig();
+    return host.trim().toLowerCase() !== this.conexaoSalva.host.trim().toLowerCase()
+      || Number(porta) !== this.conexaoSalva.porta
+      || usuario.trim() !== this.conexaoSalva.usuario.trim()
+      || usarSsl !== this.conexaoSalva.usarSsl;
+  }
+
+  get senhaObrigatoria(): boolean {
+    return !this.senhaConfigurada || this.conexaoAlterada;
+  }
+
+  private validarObrigatoriedadeSenha(): void {
+    this.senhaControl.setValidators(this.senhaObrigatoria ? [Validators.required, Validators.pattern(/\S/)] : null);
+    this.senhaControl.updateValueAndValidity({ emitEvent: false });
   }
 
   private exibirErro(err: any, fallback: string): void {

@@ -1,0 +1,70 @@
+@if (acao.lateral) {
+  <app-v2-painel-lateral [titulo]="titulo" [fechamentoBloqueado]="enviando">
+    <form id="form-conta-admin" class="admin-form v2-painel-formulario" (submit)="$event.preventDefault(); salvar()">
+      <ng-container *ngTemplateOutlet="campos" />
+    </form>
+    <ng-container painel-rodape><ng-container *ngTemplateOutlet="acoes" /></ng-container>
+  </app-v2-painel-lateral>
+} @else {
+  <h2 mat-dialog-title>{{ titulo }}</h2>
+  <form (submit)="$event.preventDefault(); salvar()">
+    <mat-dialog-content class="admin-form"><ng-container *ngTemplateOutlet="campos" /></mat-dialog-content>
+    <mat-dialog-actions align="end"><ng-container *ngTemplateOutlet="acoes" /></mat-dialog-actions>
+  </form>
+}
+<ng-template #campos>
+  <div [formGroup]="form" class="admin-form">
+    @if (conta) {
+      <p><strong>{{ conta.nome }}</strong><br>{{ conta.email }}</p>
+    }
+    @if (acao.tipo === 'novo' || acao.tipo === 'editar') {
+      <mat-form-field appearance="outline">
+        <mat-label>Nome</mat-label>
+        <input matInput formControlName="nome" maxlength="150" required>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>E-mail</mat-label>
+        <input matInput type="email" formControlName="email" maxlength="254" required>
+      </mat-form-field>
+    }
+    @if (acao.tipo === 'novo') {
+      <p>Este administrador terá acesso integral à administração da plataforma.</p>
+      <mat-checkbox formControlName="ativo">Ativo desde o cadastro</mat-checkbox>
+    }
+    @if (acao.tipo === 'novo' || acao.tipo === 'senha') {
+      <p>Use de 15 a 128 caracteres. A senha deverá ser alterada no próximo acesso.</p>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ acao.tipo === 'novo' ? 'Senha inicial' : 'Nova senha temporária' }}</mat-label>
+        <input matInput [type]="senha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="senha" maxlength="256">
+        <button matIconSuffix [appPasswordVisibility]="acao.tipo === 'novo' ? 'senha inicial' : 'nova senha temporária'" #senha="passwordVisibility"></button>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Confirme a senha</mat-label>
+        <input matInput [type]="confirmacaoSenha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="confirmacaoSenha" maxlength="256">
+        <button matIconSuffix appPasswordVisibility="confirmação da senha" #confirmacaoSenha="passwordVisibility"></button>
+      </mat-form-field>
+    }
+    @if (emailAlterado || acao.tipo === 'senha') {
+      <p>Ao confirmar, todas as sessões da conta alterada serão encerradas.</p>
+      <mat-form-field appearance="outline">
+        <mat-label>Senha da sua conta</mat-label>
+        <input matInput [type]="senhaOperador.visible() ? 'text' : 'password'" autocomplete="current-password" formControlName="senhaOperador" maxlength="256">
+        <button matIconSuffix appPasswordVisibility="senha da sua conta" #senhaOperador="passwordVisibility"></button>
+      </mat-form-field>
+    }
+    @if (acao.tipo === 'situacao') {
+      <p>{{ conta?.ativo ? 'O acesso e todas as sessões dessa conta serão encerrados.' : 'A conta poderá entrar novamente.' }}</p>
+    }
+    @if (emailAlterado || acao.tipo === 'senha' || acao.tipo === 'situacao') {
+      <mat-checkbox formControlName="confirmado">Confirmo a alteração desta conta</mat-checkbox>
+    }
+    @if (erro) { <p class="text-error" role="alert">{{ erro }}</p> }
+  </div>
+</ng-template>
+<ng-template #acoes>
+    <button mat-button type="button" mat-dialog-close [disabled]="enviando">Cancelar</button>
+    <button mat-flat-button color="primary" type="submit" [attr.form]="acao.lateral ? 'form-conta-admin' : null"
+      [class.admin-destructive]="acao.tipo === 'situacao' && conta?.ativo" [disabled]="enviando">
+      {{ enviando ? 'Salvando…' : (acao.tipo === 'situacao' ? titulo : 'Salvar') }}
+    </button>
+</ng-template>

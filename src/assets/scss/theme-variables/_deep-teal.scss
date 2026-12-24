@@ -1,0 +1,156 @@
+@use "@angular/material" as mat;
+
+// Admin owns these roles. Material, Spartan/Tailwind and feature styles read the same values.
+html.deep_teal_theme {
+  --admin-shell: #102f35;
+  --admin-shell-selected: #1c454c;
+  --admin-shell-hover: #183d43;
+  --admin-shell-border: #285158;
+  --admin-shell-text: #fff;
+  --admin-shell-secondary: #d1e5e7;
+  --admin-shell-muted: #99c5c7;
+  --admin-shell-selected-icon: #5eead4;
+  --admin-company-shell: #24545b;
+  --admin-company-selected: #326970;
+  --admin-company-muted: #b8dfe0;
+  --admin-company-divider: rgb(184 223 224 / 35%);
+  --admin-primary: #0f766e;
+  --admin-primary-hover: #115e59;
+  --admin-primary-contrast: #fff;
+  --admin-accent: #2dd4bf;
+  --admin-accent-light: #ccfbf1;
+  --admin-background: #f5f9fa;
+  --admin-surface: #fff;
+  --admin-border: #dce7e9;
+  --admin-input-border: #74868a;
+  --admin-text: #102f35;
+  --admin-text-secondary: #475569;
+  --admin-text-muted: #64748b;
+  --admin-link: var(--admin-primary-hover);
+  --admin-danger: #b42318;
+  --admin-danger-hover: #912018;
+  --admin-danger-soft: #fef2f2;
+  --admin-shell-danger: #ffac9a;
+
+  --mat-sys-primary-fixed-dim: var(--admin-accent-light);
+
+  @include mat.theme-overrides((
+    primary: var(--admin-primary),
+    on-primary: var(--admin-primary-contrast),
+    primary-container: var(--admin-accent-light),
+    on-primary-container: var(--admin-shell),
+    tertiary: var(--admin-primary),
+    on-tertiary: var(--admin-primary-contrast),
+    tertiary-container: var(--admin-accent-light),
+    on-tertiary-container: var(--admin-shell),
+    surface-tint: var(--admin-primary),
+    error: var(--admin-danger),
+    on-error: #fff,
+    error-container: var(--admin-danger-soft),
+    on-error-container: var(--admin-danger),
+  ));
+
+  @include mat.button-overrides((
+    filled-container-color: var(--admin-primary),
+    filled-label-text-color: var(--admin-primary-contrast),
+    protected-label-text-color: var(--admin-primary),
+    outlined-label-text-color: var(--admin-primary),
+    text-label-text-color: var(--admin-primary),
+  ));
+
+  .mat-mdc-unelevated-button:not(.admin-destructive):not(:disabled):hover {
+    --mat-button-filled-container-color: var(--admin-primary-hover);
+  }
+
+  .admin-destructive {
+    @include mat.button-overrides((
+      filled-container-color: var(--admin-danger),
+      filled-label-text-color: #fff,
+      outlined-label-text-color: var(--admin-danger),
+      outlined-outline-color: var(--admin-danger),
+    ));
+
+    &:not(:disabled):hover {
+      --mat-button-filled-container-color: var(--admin-danger-hover);
+    }
+  }
+
+  &:not(.dark-theme) {
+    color-scheme: light;
+    --mat-sys-error-fixed-dim: var(--admin-danger-soft);
+    --theme-primary: var(--admin-primary);
+    --primary: var(--admin-primary);
+    --primary-foreground: var(--admin-primary-contrast);
+    --background: var(--admin-background);
+    --foreground: var(--admin-text);
+    --surface: var(--admin-surface);
+    --surface-foreground: var(--admin-text);
+    --muted: var(--admin-background);
+    --muted-foreground: var(--admin-text-secondary);
+    --accent: var(--admin-accent-light);
+    --accent-foreground: var(--admin-primary-hover);
+    --border: var(--admin-border);
+    --input: var(--admin-input-border);
+    --ring: var(--admin-primary);
+    --destructive: var(--admin-danger);
+
+    @include mat.theme-overrides((
+      background: var(--admin-background),
+      on-background: var(--admin-text),
+      surface: var(--admin-surface),
+      surface-bright: var(--admin-background),
+      surface-dim: var(--admin-background),
+      surface-container-lowest: var(--admin-surface),
+      surface-container-low: var(--admin-surface),
+      surface-container: var(--admin-surface),
+      surface-container-high: var(--admin-surface),
+      surface-container-highest: var(--admin-background),
+      on-surface: var(--admin-text),
+      on-surface-variant: var(--admin-text-secondary),
+      outline: var(--admin-input-border),
+      outline-variant: var(--admin-border),
+    ));
+
+    @include mat.form-field-overrides((
+      outlined-outline-color: var(--admin-input-border),
+      outlined-hover-outline-color: var(--admin-text-secondary),
+      outlined-focus-outline-color: var(--admin-primary),
+    ));
+
+    @include mat.menu-overrides((
+      container-color: var(--admin-surface),
+      item-hover-state-layer-color: var(--admin-background),
+      item-focus-state-layer-color: var(--admin-accent-light),
+    ));
+
+    body, .mainWrapper {
+      background: var(--admin-background);
+    }
+
+    :is(a, button, [tabindex], input, select, textarea):focus-visible:not(:where(
+      .mat-mdc-form-field .mat-mdc-input-element, input[data-slot="input"],
+      textarea[data-slot="textarea"], .password-visibility
+    )) {
+      outline: 2px solid var(--admin-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  // Material draws focus on the form-field container; Spartan uses its input ring.
+  .mat-mdc-form-field :is(input, textarea).mat-mdc-input-element:focus-visible,
+  :is(input[data-slot="input"], textarea[data-slot="textarea"]):focus-visible {
+    outline: none;
+  }
+
+  // Preserve the template's optional dark preference and keep the brand contrast there.
+  &.dark-theme {
+    --primary: var(--admin-primary);
+    --primary-foreground: var(--admin-primary-contrast);
+    --ring: var(--admin-primary);
+    --admin-primary: var(--admin-shell-selected-icon);
+    --admin-primary-hover: var(--admin-accent);
+    --admin-primary-contrast: var(--admin-shell);
+    --admin-link: var(--admin-primary);
+    --admin-danger: var(--admin-shell-danger);
+  }
+}

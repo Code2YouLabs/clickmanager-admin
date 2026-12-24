@@ -140,12 +140,21 @@ export class EmpresasAdminComponent implements OnInit, OnDestroy {
     if (!adocao) {
       return 'Indisponível';
     }
+    if (adocao.segmento === 'DEPOSITO') return 'Não aplicável';
     return adocao.configuracao.concluida ? 'Concluída' : 'Em andamento';
   }
 
   configuracaoPercentual(adocao: AdminEmpresaAdocaoResponse | null): string {
-    const percentual = adocao?.configuracao?.percentual;
+    const percentual = this.configuracaoPercentualEfetivo(adocao);
     return percentual == null ? 'Indisponível' : `${percentual}%`;
+  }
+
+  configuracaoPercentualEfetivo(adocao: AdminEmpresaAdocaoResponse | null): number | null {
+    const configuracao = adocao?.configuracao;
+    if (!configuracao || adocao?.segmento === 'DEPOSITO') return null;
+    if (!configuracao.onboardingIgnorado) return configuracao.percentual;
+    const criterios = configuracao.criterios;
+    return criterios.length ? Math.round(100 * criterios.filter(c => c.concluido).length / criterios.length) : null;
   }
 
   primeiroPedidoLabel(adocao: AdminEmpresaAdocaoResponse | null): string {
@@ -320,12 +329,30 @@ export class EmpresasAdminComponent implements OnInit, OnDestroy {
     }).format(date);
   }
 
-  formatarMoeda(valor: number): string {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      maximumFractionDigits: 0
-    }).format(valor || 0);
+  tipoEmpresaLabel(empresa: AdminEmpresaResumo): string {
+    if (!empresa.dimensoes) return empresa.segmento;
+    if (empresa.dimensoes.tipoEmpresa === 'GRAFICA') return 'Gráfica';
+    if (empresa.dimensoes.tipoEmpresa === 'DEPOSITO') return 'Depósito';
+    return 'Não informado';
+  }
+
+  planoLabel(empresa: AdminEmpresaResumo): string {
+    return empresa.dimensoes ? (empresa.dimensoes.assinatura?.plano?.trim() || 'Sem plano informado') : empresa.plano;
+  }
+
+  precoPlanoLabel(empresa: AdminEmpresaResumo): string {
+    const plano = empresa.dimensoes?.assinatura;
+    const moeda = plano?.moeda;
+    if (plano?.precoTabelaCentavos == null || !moeda || !/^[A-Z]{3}$/.test(moeda)) return 'Indisponível';
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: moeda }).format(plano.precoTabelaCentavos / 100);
+  }
+
+  onboardingLabel(empresa: AdminEmpresaResumo): string {
+    const estados = {
+      CONCLUIDO: 'Concluído', IGNORADO: 'Ignorado', EM_ANDAMENTO: 'Em andamento',
+      NAO_APLICAVEL: 'Não aplicável', NAO_DETERMINADO: 'Não determinado'
+    };
+    return empresa.dimensoes ? estados[empresa.dimensoes.situacaoOnboarding] : 'Não determinado';
   }
 
   enderecoCompleto(): string {

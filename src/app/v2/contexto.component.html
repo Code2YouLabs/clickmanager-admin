@@ -1,0 +1,24 @@
+@let recurso = contexto.detalhe();
+@let empresa = contexto.empresa();
+@let modulo = contexto.codigoModulo();
+<app-v2-cabecalho-pagina [titulo]="modulo === 'CLICKWHATSAPP' ? 'ClickWhatsApp' : modulo === 'CLICKTV' ? 'ClickTV' : modulo === 'LINKS' ? 'ClickLinks' : contexto.pagina().titulo"
+  [contexto]="empresa && !modulo ? 'Empresas / ' + empresa.nome : ''" [ocultarContextoCompacto]="true">
+  <ng-container cabecalho-caminho>
+    @if (empresa && modulo) {
+      <a [routerLink]="['/v2/empresas', empresa.id, 'modulos']" queryParamsHandling="preserve">Módulos</a>
+    }
+  </ng-container>
+  <ng-container cabecalho-acao [ngTemplateOutlet]="contexto.cabecalhoAcoes()" />
+</app-v2-cabecalho-pagina>
+@switch (recurso.estado) {
+  @case ('carregando') {
+    <div class="estado"><app-v2-estado titulo="Carregando empresa…"
+      [descricao]="contexto.id() ? 'Consultando a empresa #' + contexto.id() : ''" /></div>
+  }
+  @case ('erro') {
+    <div class="estado"><app-v2-estado [titulo]="recurso.status === 404 ? 'Empresa não encontrada' : 'Empresa indisponível'"
+      [descricao]="erro(recurso.status)" [erro]="true" [repetir]="recurso.status !== 401 && recurso.status !== 403 && contexto.id() !== null"
+      (tentativa)="contexto.repetir()" /></div>
+  }
+  @case ('pronto') { <router-outlet /> }
+}

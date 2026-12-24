@@ -20,15 +20,15 @@
   justify-content: space-between;
   gap: 16px;
   padding: 24px;
-  background: linear-gradient(135deg, #f8fbff 0%, #eef6ff 100%);
+  background: var(--admin-surface);
 }
 
 .eyebrow {
   display: inline-flex;
   padding: 7px 12px;
   border-radius: 999px;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--admin-accent-light);
+  color: var(--admin-link);
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
@@ -156,8 +156,8 @@
 }
 
 .empresa-item.selected {
-  border-color: #93c5fd;
-  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.12);
+  border-color: var(--admin-primary);
+  box-shadow: inset 3px 0 var(--admin-primary);
 }
 
 .empresa-item-top,
@@ -263,13 +263,13 @@
 }
 
 .workspace-tabs button.active {
-  background: #fff;
-  color: #1d4ed8;
+  background: var(--admin-surface);
+  color: var(--admin-link);
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
 }
 
 .workspace-tabs button:focus-visible {
-  outline: 3px solid rgba(37, 99, 235, 0.22);
+  outline: 2px solid var(--admin-primary);
   outline-offset: 2px;
 }
 

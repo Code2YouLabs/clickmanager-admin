@@ -5,6 +5,20 @@
   padding-inline: 14px 16px;
 }
 
+.admin-topbar button[mat-icon-button] {
+  color: var(--admin-shell-muted);
+
+  &:hover {
+    color: var(--admin-shell-text);
+    background-color: var(--admin-shell-hover);
+  }
+
+  &:focus-visible {
+    outline-color: var(--admin-accent);
+    outline-offset: 0;
+  }
+}
+
 .admin-topbar__toggle {
   flex-shrink: 0;
 }
@@ -22,7 +36,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #111827;
+  color: var(--admin-shell-text);
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1.2;
@@ -34,7 +48,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #64748b;
+  color: var(--admin-shell-secondary);
   font-size: 0.8rem;
   line-height: 1.25;
 }
@@ -79,10 +93,5 @@
 
   .admin-topbar__actions {
     gap: 0;
-  }
-
-  .topbar-dd {
-    min-width: min(320px, calc(100vw - 24px)) !important;
-    max-width: min(320px, calc(100vw - 24px)) !important;
   }
 }

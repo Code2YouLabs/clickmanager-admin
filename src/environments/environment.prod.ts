@@ -1,5 +1,8 @@
+import { identidadeErpIsolada } from './identidade-erp';
+
 export const environment = {
   production: true,
-  apiUrl: ''
+  identidadeErpIsolada,
+  apiUrl: identidadeErpIsolada ? window.location.origin : ''
 };
   

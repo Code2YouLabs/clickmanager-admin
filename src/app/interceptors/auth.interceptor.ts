@@ -1,46 +1,53 @@
-import { Injectable } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import {
   HttpErrorResponse,
   HttpEvent,
   HttpHandler,
   HttpInterceptor,
-  HttpRequest
+  HttpRequest,
 } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Inject, Injectable } from '@angular/core';
+import { Observable, catchError, throwError } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { AuthTokenStorageService } from '../services/auth-token-storage.service';
 import { AuthService } from '../services/auth.service';
+import { isProtectedAdminApiUrl } from './admin-api-url';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
   constructor(
-    private tokenStorage: AuthTokenStorageService,
-    private authService: AuthService
+    @Inject(DOCUMENT) private readonly document: Document,
+    private readonly tokenStorage: AuthTokenStorageService,
+    private readonly authService: AuthService,
   ) {}
 
-  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    const isAuthRequest = this.isAuthEndpoint(req.url);
-    const token = isAuthRequest ? null : this.tokenStorage.getToken();
-    const authReq = token ? this.addTokenHeader(req, token) : req;
+  intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    const trusted = isProtectedAdminApiUrl(
+      req.url,
+      environment.apiUrl,
+      this.document.URL,
+      this.document.baseURI,
+      environment.production,
+    );
+    if (!trusted) {
+      return next.handle(req);
+    }
 
-    return next.handle(authReq).pipe(
+    const token = this.tokenStorage.getToken();
+    const request = token ? req.clone({
+      setHeaders: { Authorization: `Bearer ${token}` },
+      // The protected API returns data directly. Do not forward a bearer through redirects.
+      redirect: 'error',
+    }) : req;
+
+    return next.handle(request).pipe(
       catchError((error: HttpErrorResponse) => {
-        if (!isAuthRequest && error.status === 401) {
-          this.authService.logout();
+        if (error.status === 401 && token === this.tokenStorage.getToken()) {
+          this.authService.encerrarSessaoLocal();
         }
 
         return throwError(() => error);
-      })
+      }),
     );
-  }
-
-  private addTokenHeader(request: HttpRequest<any>, token: string): HttpRequest<any> {
-    return request.clone({
-      setHeaders: { Authorization: `Bearer ${token}` }
-    });
-  }
-
-  private isAuthEndpoint(url: string): boolean {
-    return url.includes('/admin/auth/login');
   }
 }

@@ -10,16 +10,15 @@
   place-items: center;
   overflow: hidden;
   padding: 32px 20px;
-  background: #eef4fa;
+  background: var(--admin-background);
 }
 
 .login-background {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 36%, rgba(196, 218, 244, 0.85), transparent 42%),
-    linear-gradient(135deg, #f4f8fc 0%, #e6eef8 100%);
+  background: radial-gradient(ellipse at 50% 32%,
+    color-mix(in srgb, var(--admin-accent-light) 62%, transparent), transparent 62%);
 }
 
 .login-card {
@@ -29,6 +28,7 @@
   min-width: 0;
   margin: 0;
   border-radius: 14px;
+  border-top: 3px solid var(--admin-primary);
 }
 
 .login-card-content {
@@ -41,7 +41,7 @@
 
 .login-heading h1 {
   margin: 0 0 8px;
-  color: #172033;
+  color: var(--mat-sys-on-surface);
   font-size: 24px;
   line-height: 1.25;
 }
@@ -49,7 +49,7 @@
 .login-heading p {
   max-width: 34ch;
   margin: 0 auto;
-  color: #697386;
+  color: var(--mat-sys-on-surface-variant);
   font-size: 14px;
   line-height: 1.5;
 }

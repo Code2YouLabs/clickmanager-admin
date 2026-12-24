@@ -65,5 +65,5 @@ configuração local autenticada ao contexto do build.
   privada, sem registrar o valor do token.
 - Verifique `git diff`, o contexto Docker e os artefatos gerados antes de abrir
   uma alteração de dependências.
-- A instalação atual do ClickManager continua pública; a inclusão dos pacotes
-  privados pertence à APP-5, após os upgrades de Angular.
+- O Admin declara dependências `@code2youlabs` no [manifesto](../package.json).
+  Os requisitos atuais de instalação estão no [guia de validação](standards/validacao.md).

@@ -29,19 +29,19 @@
     <article class="summary-card active">
       <span>Ativas</span>
       <strong>{{ resumo.ativas }}</strong>
-      <small>contas em operação</small>
+      <small>classificação do diretório</small>
     </article>
 
     <article class="summary-card onboarding">
       <span>Onboarding</span>
       <strong>{{ resumo.onboarding }}</strong>
-      <small>em ativação assistida</small>
+      <small>classificação do diretório</small>
     </article>
 
     <article class="summary-card risk">
       <span>Baixa atividade</span>
       <strong>{{ resumo.baixaAtividade }}</strong>
-      <small>pedem follow-up</small>
+      <small>classificação do diretório</small>
     </article>
   </section>
 
@@ -53,7 +53,7 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline">
-        <mat-label>Status</mat-label>
+        <mat-label>Classificação do diretório</mat-label>
         <mat-select [(ngModel)]="statusFiltro">
           @for (option of statusOptions; track option) {
           <mat-option [value]="option">
@@ -96,7 +96,7 @@
           <div class="empresa-item-top">
             <div>
               <strong>{{ empresa.nome }}</strong>
-              <span>{{ empresa.segmento }}</span>
+              <span>{{ tipoEmpresaLabel(empresa) }}</span>
             </div>
             <span class="status-badge" [ngClass]="statusClass(empresa.status)">
               {{ statusLabel(empresa.status) }}
@@ -105,13 +105,13 @@
 
           <div class="empresa-item-meta">
             <span>{{ empresa.cidade }}</span>
-            <span>{{ empresa.plano }}</span>
-            <span>{{ empresa.usuarios }} usuário(s)</span>
+            <span>{{ planoLabel(empresa) }}</span>
+            <span>{{ empresa.usuarios }} usuário(s) habilitado(s)</span>
           </div>
 
           <div class="empresa-item-footer">
             <small>{{ dataRelativa(empresa.ultimaAtividadeEm) }}</small>
-            <small>{{ formatarMoeda(empresa.mrr) }}</small>
+            <small>Preço de tabela: {{ precoPlanoLabel(empresa) }}</small>
           </div>
         </button>
         }
@@ -141,7 +141,7 @@
         <div>
           <span class="detail-id">Empresa #{{ empresaSelecionada.id }}</span>
           <h2>{{ empresaSelecionada.nome }}</h2>
-          <p>{{ empresaSelecionada.segmento }} • {{ empresaSelecionada.cidade }}</p>
+          <p>{{ tipoEmpresaLabel(empresaSelecionada) }} • {{ empresaSelecionada.cidade }}</p>
         </div>
         <span class="status-badge" [ngClass]="statusClass(empresaSelecionada.status)">
           {{ statusLabel(empresaSelecionada.status) }}
@@ -164,19 +164,19 @@
         <div class="detail-grid">
           <article class="detail-stat">
             <span>Plano</span>
-            <strong>{{ empresaSelecionada.plano }}</strong>
+            <strong>{{ planoLabel(empresaSelecionada) }}</strong>
           </article>
           <article class="detail-stat">
-            <span>Usuários</span>
+            <span>Usuários habilitados</span>
             <strong>{{ empresaSelecionada.usuarios }}</strong>
           </article>
           <article class="detail-stat">
-            <span>MRR</span>
-            <strong>{{ formatarMoeda(empresaSelecionada.mrr) }}</strong>
+            <span>Preço de tabela</span>
+            <strong>{{ precoPlanoLabel(empresaSelecionada) }}</strong>
           </article>
           <article class="detail-stat">
             <span>Onboarding</span>
-            <strong>{{ empresaSelecionada.onboardingPercentual }}%</strong>
+            <strong>{{ onboardingLabel(empresaSelecionada) }}</strong>
           </article>
         </div>
 
@@ -221,7 +221,7 @@
             <span>{{ empresaSelecionada.responsavelNome || 'Não informado' }}</span>
             <span>{{ empresaSelecionada.responsavelEmail || empresaSelecionada.email || 'Sem e-mail' }}</span>
             <span>{{ empresaSelecionada.responsavelTelefone || empresaSelecionada.telefone || 'Sem telefone' }}</span>
-            <span>Última atividade: {{ dataRelativa(empresaSelecionada.ultimaAtividadeEm) }}</span>
+            <span>Último evento: {{ dataRelativa(empresaSelecionada.ultimaAtividadeEm) }}</span>
           </div>
         </div>
       } @else if (abaDetalhe === 'dados') {
@@ -321,17 +321,19 @@
             <div class="section-title-row">
               <div>
                 <h4>Configuração</h4>
-                <p>A empresa está pronta para operar.</p>
+                <p>Critérios operacionais de configuração.</p>
               </div>
-              <span class="status-pill" [ngClass]="adocaoSelecionada.configuracao.concluida ? 'success' : 'pending'">
+              <span class="status-pill" [ngClass]="adocaoSelecionada.segmento === 'DEPOSITO' ? 'neutral' : (adocaoSelecionada.configuracao.concluida ? 'success' : 'pending')">
                 {{ configuracaoStatus(adocaoSelecionada) }}
               </span>
             </div>
-            <mat-progress-bar
-              mode="determinate"
-              [value]="adocaoSelecionada.configuracao.percentual || 0"
-              aria-label="Percentual de configuração da empresa"
-            ></mat-progress-bar>
+            @if (configuracaoPercentualEfetivo(adocaoSelecionada) !== null) {
+              <mat-progress-bar
+                mode="determinate"
+                [value]="configuracaoPercentualEfetivo(adocaoSelecionada)!"
+                aria-label="Percentual de configuração da empresa"
+              ></mat-progress-bar>
+            }
             <div class="configuration-meta">
               <strong>{{ configuracaoPercentual(adocaoSelecionada) }}</strong>
               <span>{{ adocaoSelecionada.configuracao.concluidaEm ? 'Concluída em ' + formatarData(adocaoSelecionada.configuracao.concluidaEm) : 'Data de conclusão indisponível' }}</span>

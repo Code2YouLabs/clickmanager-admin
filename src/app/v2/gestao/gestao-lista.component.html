@@ -1,0 +1,46 @@
+@if (empresa() === null) {
+  <app-v2-cabecalho-pagina contexto="Plataforma" [titulo]="titulo" />
+}
+@let recurso = lista();
+@let paginaDados = recurso.estado === 'pronto' ? recurso.dados : null;
+<app-v2-lista [rotulo]="titulo" [colunas]="colunas()" [linhas]="paginaDados?.itens ?? null" [celula]="celula"
+  [pagina]="pagina()" [tamanho]="tamanho()" [tamanhos]="tamanhos" [total]="paginaDados?.totalItens ?? null"
+  [temProxima]="paginaDados?.temProxima ?? null" [progressoMobile]="paginaDados?.progressoMobile ?? null"
+  (paginar)="paginar($event)" (carregarMais)="pedirMais.next()" (reiniciar)="repetir()">
+  <app-v2-busca lista-ferramenta class="busca-diretorio" [valor]="busca()" [limite]="120" [rotulo]="'Buscar em ' + titulo"
+    [placeholder]="area === 'usuarios' ? 'Nome, e-mail, perfil ou identificador' : area === 'chamados' ? 'Assunto ou identificador' : 'Título, empresa ou autor'"
+    (enviar)="buscar($event)" />
+  <app-v2-ferramentas-filtro lista-ferramenta [quantidade]="quantidade()" [mostrarLimpar]="quantidade() > 0"
+    (filtrar)="abrirFiltros()" (limpar)="aplicarFiltros({})" />
+  <ng-container lista-estado>
+    @if (recurso.estado === 'carregando') { <app-v2-estado titulo="Carregando registros…" /> }
+    @if (recurso.estado === 'erro') {
+      <app-v2-estado titulo="Consulta indisponível" [descricao]="mensagemErro(recurso.status)" [erro]="true" [repetir]="true" (tentativa)="repetir()" />
+    }
+    @if (paginaDados && !paginaDados.itens.length) { <app-v2-estado titulo="Nenhum registro encontrado" /> }
+  </ng-container>
+</app-v2-lista>
+
+<ng-template #celula let-linha let-coluna="coluna">
+  @switch (coluna) {
+    @case ('titulo') {
+      <button type="button" data-v2-linha (click)="area === 'atividades' ? abrirAtividade(linha) : selecionar(linha.id)">{{ linha.titulo }}</button>
+      @if (linha.subtitulo) { <small data-v2-detalhe>{{ linha.subtitulo }}</small> }
+    }
+    @case ('empresa') {
+      @if (linha.empresa) {
+        <a [routerLink]="['/v2/empresas', linha.empresa, area]" [queryParams]="area === 'chamados' ? { gestao_chamados_id: linha.id } : {}">{{ linha.empresaNome || '#' + linha.empresa }}</a>
+      } @else { Sem empresa }
+    }
+    @case ('situacao') { <app-v2-badge [texto]="linha.situacao" /> }
+    @case ('identificacao') { {{ linha.identificacao }} }
+    @case ('detalhe') { {{ linha.detalhe }} }
+    @case ('data') { {{ linha.data | date:'dd/MM/yyyy HH:mm' }} }
+  }
+</ng-template>
+
+<ng-template #acoes>
+  <app-v2-acao-cabecalho texto="Registrar acompanhamento" (acionar)="registrar()">
+    <i-tabler name="plus" aria-hidden="true" />
+  </app-v2-acao-cabecalho>
+</ng-template>

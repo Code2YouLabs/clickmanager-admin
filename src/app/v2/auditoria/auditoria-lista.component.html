@@ -1,0 +1,44 @@
+@if (!contextual) { <app-v2-cabecalho-pagina contexto="Administração" titulo="Auditoria" /> }
+@let estado = lista();
+@let dados = estado.estado === 'pronto' ? estado.dados : null;
+<app-v2-lista rotulo="Auditoria administrativa" [colunas]="colunas" [linhas]="dados?.itens ?? null" [celula]="celula"
+  [navegavel]="true" [pagina]="pagina()" [tamanho]="tamanho()" [tamanhos]="tamanhos" [total]="dados?.totalItens ?? null"
+  [temProxima]="dados?.temProxima ?? null" [progressoMobile]="dados?.progressoMobile ?? null"
+  (paginar)="paginar($event)" (carregarMais)="pedirMais.next()" (reiniciar)="repetir()">
+  <app-v2-busca lista-ferramenta rotulo="Buscar na auditoria" placeholder="Ator, código, identificador ou correlação"
+    [limite]="150" [valor]="busca()" (enviar)="buscar($event)" />
+  <app-v2-ferramentas-filtro lista-ferramenta [quantidade]="quantidade()" [mostrarLimpar]="quantidade() > 0"
+    (filtrar)="abrirFiltros()" (limpar)="limpar()" />
+  <app-v2-periodo lista-ferramenta [intervalo]="periodo().intervalo" [opcao]="periodo().opcao"
+    [hoje]="hoje" [limiteDias]="limiteDias" (alterar)="alterarPeriodo($event)" />
+  <ng-container lista-estado>
+    @switch (estado.estado) {
+      @case ('carregando') { <app-v2-estado titulo="Carregando auditoria…" /> }
+      @case ('erro') {
+        <app-v2-estado titulo="Auditoria indisponível" [descricao]="mensagemErro(estado.status)" [erro]="true"
+          [repetir]="estado.status !== 401 && estado.status !== 403" (tentativa)="repetir()" />
+      }
+      @case ('pronto') {
+        @if (!estado.dados.itens.length) { <app-v2-estado titulo="Nenhum evento encontrado" descricao="Consulte outro período ou ajuste os filtros." /> }
+      }
+    }
+  </ng-container>
+</app-v2-lista>
+
+<ng-template #celula let-evento let-coluna="coluna">
+  @switch (coluna) {
+    @case ('acao') {
+      <a data-v2-linha [routerLink]="[]" [queryParams]="{ audit_id: evento.id }" queryParamsHandling="merge">
+        {{ rotulo(acoes, evento.acao, 'Operação legada') }}
+      </a>
+      <small data-v2-detalhe>{{ rotulo(categorias, evento.categoria, 'Sem classificação') }}</small>
+    }
+    @case ('ocorrido') { {{ dataHora(evento.ocorridoEm) }} }
+    @case ('ator') { {{ ator(evento) }} }
+    @case ('empresa') { {{ evento.empresaId ? '#' + evento.empresaId : 'Plataforma' }} }
+    @case ('recurso') { {{ recurso(evento) }} }
+    @case ('resultado') {
+      <app-v2-badge [texto]="rotulo(resultados, evento.resultado)" [tom]="evento.resultado === 'REJEITADO' ? 'atencao' : 'neutro'" />
+    }
+  }
+</ng-template>

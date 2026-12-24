@@ -91,7 +91,7 @@ export function scanIcons() {
   const bindings = [];
   const sources = new Map();
   const dynamicSources = new Set([
-    'layouts/full/vertical/sidebar/sidebar-data.ts',
+    'v2/v2-shell.component.ts',
     'pages/apps/email/listing/categories.ts',
     'pages/apps/contact-list/listing/categories.ts',
   ].map(file => path.join(sourceRoot, file)));

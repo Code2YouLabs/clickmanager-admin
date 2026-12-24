@@ -79,6 +79,28 @@ describe('EmpresasAdminComponent adoção', () => {
     expect(component.etapaAtualLabel('PEDIDO_CRIADO')).toBe('Pedido criado');
   });
 
+  it('distingue tipo cadastral, preço de tabela e onboarding ignorado', () => {
+    const empresa = resumo(10);
+    empresa.dimensoes = {
+      tipoEmpresa: 'DEPOSITO',
+      situacaoOnboarding: 'IGNORADO',
+      assinatura: { plano: 'Anual', precoTabelaCentavos: 12345, moeda: 'BRL' }
+    };
+    expect(component.tipoEmpresaLabel(empresa)).toBe('Depósito');
+    expect(component.precoPlanoLabel(empresa)).toContain('123,45');
+    expect(component.onboardingLabel(empresa)).toBe('Ignorado');
+    empresa.dimensoes.assinatura = null;
+    expect(component.precoPlanoLabel(empresa)).toBe('Indisponível');
+
+    const resposta = adocao({ percentual: 100 });
+    resposta.configuracao.onboardingIgnorado = true;
+    resposta.configuracao.criterios = [
+      { codigo: 'DADOS_EMPRESA', concluido: true },
+      { codigo: 'COR_ATIVA', concluido: false }
+    ];
+    expect(component.configuracaoPercentual(resposta)).toBe('50%');
+  });
+
   it('mantém independentes jornada concluída com ativação pendente e jornada ignorada com ativação concluída', () => {
     const jornadaConcluidaAtivacaoPendente = adocao({ ativacaoConcluida: false, jornadaStatus: 'CONCLUIDO' });
     const jornadaIgnoradaAtivacaoConcluida = adocao({ ativacaoConcluida: true, jornadaStatus: 'IGNORADO' });
@@ -121,7 +143,6 @@ function resumo(id: number): AdminEmpresaResumo {
     responsavelNome: null,
     responsavelEmail: null,
     responsavelTelefone: null,
-    mrr: 9900
   };
 }
 

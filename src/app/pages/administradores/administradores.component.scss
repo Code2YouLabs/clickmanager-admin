@@ -1,0 +1,101 @@
+.admin-contas__titulo,
+.admin-contas__filtros,
+.admin-conta__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-contas__titulo {
+  justify-content: space-between;
+  margin-bottom: 16px;
+
+  h1 { margin: 0; }
+}
+
+.admin-contas__tabela {
+  overflow-x: auto;
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  th[scope='row'] { font-weight: 500; }
+}
+
+.admin-form {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.admin-conta {
+  width: min(100%, 620px);
+}
+
+.admin-conta--obrigatoria {
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+.admin-conta__dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 12px;
+
+  dt { font-weight: 600; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+}
+
+.admin-contas h1,
+.admin-conta h1 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+@media (max-width: 640px) {
+  .admin-contas__filtros {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .admin-contas__tabela {
+    thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+
+    tbody { display: block; }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      padding: 10px 0;
+    }
+
+    th, td { border: 0; padding: 2px 0; }
+
+    td:nth-child(2),
+    .admin-contas__situacao,
+    .admin-contas__ultimo-login { grid-column: 1 / -1; }
+
+    td:last-child { grid-area: 1 / 2; }
+
+    .admin-contas__ultimo-login::before { content: 'Último login · '; }
+  }
+}
+
+.admin-conta--obrigatoria mat-card {
+  border-top: 3px solid var(--admin-primary);
+}

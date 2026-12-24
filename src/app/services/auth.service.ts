@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import { ContaAdmin } from '../models/conta-admin';
+import { ToastrService } from './toastr.service';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
@@ -10,12 +12,15 @@ import { decodeToken } from '../utils/token.util';
 import { JwtPayload } from '../pages/authentication/jwt-payload.interface';
 import { BillingStateService } from '../pages/billing/services/billing-state.service';
 import { FeatureFlagService } from './feature-flag.service';
+import { DESTINO_ADMIN, destinoAdmin, entradaAdmin } from './destino-admin';
 
 const ADMIN_EMPRESA = 'ADMIN_EMPRESA';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private jwtPayload: JwtPayload | null = null;
+  private contaSubject = new BehaviorSubject<ContaAdmin | null>(null);
+  readonly conta$ = this.contaSubject.asObservable();
   private usuarioSubject = new BehaviorSubject<Usuario | null>(null);
   readonly usuario$ = this.usuarioSubject.asObservable();
 
@@ -24,41 +29,83 @@ export class AuthService {
     private tokenStorage: AuthTokenStorageService,
     private router: Router,
     private billingState: BillingStateService,
-    private featureFlagService: FeatureFlagService
+    private featureFlagService: FeatureFlagService,
+    private toastr: ToastrService
   ) {
     this.initJwt();
   }
 
-  login(username: string, password: string, lembrar = false): Observable<Usuario> {
-    lembrar ? this.tokenStorage.usarLocalStorage() : this.tokenStorage.usarSessionStorage();
-
-    return this.authApi.login(username, password).pipe(
-      tap((tokens) => this.persistirTokens(tokens, username)),
-      tap(() => void this.router.navigateByUrl('/dashboard')),
-      map(() => {
-        const usuario = this.criarUsuarioAdmin();
-        this.usuarioSubject.next(usuario);
-        return usuario;
+  login(email: string, password: string, lembrar = false, destino = DESTINO_ADMIN): Observable<ContaAdmin> {
+    return this.authApi.login(email, password).pipe(
+      map(tokens => {
+        this.tokenStorage.limparTokens();
+        lembrar ? this.tokenStorage.usarLocalStorage() : this.tokenStorage.usarSessionStorage();
+        this.tokenStorage.salvarTokens(tokens.accessToken);
+        this.initJwt();
+        this.atualizarConta(tokens.conta);
+        const rota = destinoAdmin(destino);
+        void this.router.navigateByUrl(tokens.conta.trocaObrigatoria ? entradaAdmin('/alterar-senha', rota) : rota);
+        return tokens.conta;
       })
     );
   }
 
-  carregarUsuarioCompleto(): Observable<Usuario> {
-    if (!this.getToken()) {
-      this.usuarioSubject.next(null);
-      return of(null as unknown as Usuario);
+  carregarConta(): Observable<ContaAdmin | null> {
+    const token = this.getToken();
+    if (!token || this.isAccessTokenExpired(token)) {
+      this.limparSessao();
+      return of(null);
     }
+    return this.authApi.me().pipe(map(conta => {
+      if (this.getToken() !== token) return null;
+      this.atualizarConta(conta);
+      return conta;
+    }));
+  }
 
-    const usuario = this.criarUsuarioAdmin();
-    this.usuarioSubject.next(usuario);
-    return of(usuario);
+  carregarUsuarioCompleto(): Observable<Usuario | null> {
+    return this.carregarConta().pipe(map(conta => conta ? this.usuarioSubject.value : null));
   }
 
   logout(): void {
+    if (!this.getToken()) {
+      this.encerrarSessaoLocal();
+      return;
+    }
+    this.authApi.logout().subscribe({
+      next: () => this.encerrarSessaoLocal(),
+      error: (erro) => {
+        if (erro?.status !== 401) {
+          this.toastr.error('Não foi possível encerrar a sessão. Tente novamente.');
+        }
+      },
+    });
+  }
+
+  trocarSenha(senhaAtual: string, novaSenha: string, continuar?: string | null): Observable<void> {
+    return this.authApi.trocarSenha(senhaAtual, novaSenha).pipe(
+      tap(() => {
+        this.encerrarSessaoLocal(continuar);
+        this.toastr.success('Senha alterada. Entre novamente.');
+      })
+    );
+  }
+
+  encerrarSessaoLocal(continuar?: string | null): void {
+    this.limparSessao();
+    void this.router.navigateByUrl(entradaAdmin('/login', continuar));
+  }
+
+  private limparSessao(): void {
     this.tokenStorage.limparTokens();
     this.jwtPayload = null;
+    this.contaSubject.next(null);
     this.usuarioSubject.next(null);
-    void this.router.navigateByUrl('/login');
+  }
+
+  private atualizarConta(conta: ContaAdmin): void {
+    this.contaSubject.next(conta);
+    this.usuarioSubject.next(this.criarUsuarioAdmin());
   }
 
   temPermissao(permissao: string): boolean {
@@ -112,7 +159,7 @@ export class AuthService {
   }
 
   getUsuarioNome(): string | null {
-    return this.usuarioSubject.value?.nome || this.tokenStorage.getUsername() || null;
+    return this.contaSubject.value?.nome ?? null;
   }
 
   getJwtPayload(): JwtPayload | null {
@@ -120,7 +167,7 @@ export class AuthService {
   }
 
   getJwtId(): number | null {
-    return this.jwtPayload?.id || null;
+    return this.contaSubject.value?.id ?? null;
   }
 
   getToken(): string | null {
@@ -155,13 +202,13 @@ export class AuthService {
     try {
       const payload = decodeToken(token);
       if (!payload?.exp) {
-        return false;
+        return true;
       }
 
       const now = Math.floor(Date.now() / 1000);
-      return payload.exp < now;
+      return payload.exp <= now;
     } catch {
-      return false;
+      return true;
     }
   }
 
@@ -183,30 +230,17 @@ export class AuthService {
       this.jwtPayload = null;
     }
 
-    this.usuarioSubject.next(this.criarUsuarioAdmin());
-  }
-
-  private persistirTokens(tokens: AuthTokens, usernameFallback?: string): void {
-    const username = tokens.username || usernameFallback || '';
-    this.tokenStorage.salvarTokens(tokens.accessToken, tokens.refreshToken, username);
-    if (username) {
-      this.tokenStorage.salvarUsername(username);
-    }
-
-    try {
-      this.jwtPayload = decodeToken(tokens.accessToken);
-    } catch {
-      this.jwtPayload = null;
-    }
   }
 
   private criarUsuarioAdmin(): Usuario {
-    const nome = this.tokenStorage.getUsername() || this.jwtPayload?.nome || this.jwtPayload?.sub || 'Admin';
+    const conta = this.contaSubject.value;
+    const nome = conta?.nome || 'Admin';
     const perfilNome = this.getPerfilNome() || 'Administrador';
     return {
-      id: this.jwtPayload?.id,
+      id: conta?.id,
       nome,
-      username: nome,
+      email: conta?.email,
+      username: conta?.email,
       perfil: {
         id: 0,
         nome: perfilNome,

@@ -1,0 +1,59 @@
+<app-v2-cabecalho-pagina contexto="Plataforma" titulo="Adoção">
+  <app-v2-periodo cabecalho-ferramenta [intervalo]="periodo().intervalo" [opcao]="periodo().opcao"
+    [hoje]="hoje" [limiteDias]="limite" (alterar)="alterar($event)" />
+</app-v2-cabecalho-pagina>
+<app-v2-secao titulo="Funil de adoção de gráficas no período">
+  @if (funil(); as f) {
+    @if (f.estado === 'pronto') {
+      @if (f.dados.coorte.totalEmpresas > 0) {
+        <app-v2-indicadores grupoCompactavel="funil-adocao" [itens]="indicadores(f.dados.etapas)" />
+        <dl class="dados-v2">
+          <div><dt>Mediana até ativar, desde a criação</dt><dd>
+            @let m = f.dados.timeToValue.desdeCriacao;
+            {{ m.medianaSegundos === null ? 'Sem amostra' : ((m.medianaSegundos / 3600 | number:'1.0-1') + ' h · ' + m.amostra + ' empresas') }}
+            @if (m.mediaSegundos !== null) { <small>Média {{ m.mediaSegundos / 3600 | number:'1.0-1' }} h</small> }
+          </dd></div>
+          <div><dt>Mediana até ativar, desde a configuração</dt><dd>
+            @let configuracao = f.dados.timeToValue.desdeConfiguracao;
+            {{ configuracao.medianaSegundos === null ? 'Sem amostra' : ((configuracao.medianaSegundos / 3600 | number:'1.0-1') + ' h · ' + configuracao.amostra + ' empresas') }}
+            @if (configuracao.mediaSegundos !== null) { <small>Média {{ configuracao.mediaSegundos / 3600 | number:'1.0-1' }} h</small> }
+          </dd></div>
+        </dl>
+      } @else { <app-v2-estado titulo="Nenhuma gráfica entrou na coorte do período" /> }
+    } @else {
+      <app-v2-estado [titulo]="f.estado === 'erro' ? 'Funil indisponível' : 'Carregando funil…'"
+        [erro]="f.estado === 'erro'" [repetir]="f.estado === 'erro'" (tentativa)="atualizar.next()" />
+    }
+  }
+</app-v2-secao>
+<h2>Situação atual das empresas</h2>
+@let estado = lista.estado();
+@let dados = estado.estado === 'pronto' ? estado.dados : null;
+@let consulta = lista.consulta();
+<app-v2-lista rotulo="Situação atual da adoção" [colunas]="colunas" [celula]="celula"
+  [linhas]="dados?.itens ?? null" [total]="dados?.totalItens ?? null" [progressoMobile]="dados?.progressoMobile ?? null"
+  [pagina]="consulta.pagina" [tamanho]="consulta.tamanho" [tamanhos]="lista.tamanhos"
+  (paginar)="lista.paginar($event)" (carregarMais)="lista.carregarMais()" (reiniciar)="lista.repetir()">
+  <app-v2-busca lista-ferramenta class="busca-diretorio" rotulo="Buscar empresas para adoção" placeholder="Nome, CNPJ ou contato"
+    [valor]="consulta.busca" [limite]="150" (enviar)="lista.pesquisar($event)" />
+  <app-v2-ferramentas-filtro lista-ferramenta [quantidade]="quantidade()" [mostrarLimpar]="quantidade() > 0"
+    (filtrar)="filtros()" (limpar)="lista.filtrar({})" />
+  <ng-container lista-estado>
+    @if (estado.estado === 'carregando') { <app-v2-estado titulo="Carregando empresas…" /> }
+    @else if (estado.estado === 'erro') { <app-v2-estado titulo="Empresas indisponíveis" [erro]="true" [repetir]="true" (tentativa)="lista.repetir()" /> }
+    @else if (!dados?.itens?.length) { <app-v2-estado titulo="Nenhuma empresa encontrada" /> }
+  </ng-container>
+</app-v2-lista>
+<ng-template #celula let-empresa let-coluna="coluna">
+  @switch (coluna) {
+    @case ('empresa') { <a data-v2-linha [routerLink]="['/v2/empresas', empresa.id, 'adocao']">{{ empresa.nome }}</a> }
+    @case ('configuracao') {
+      @if (empresa.dimensoes?.configuracao; as c) {
+        <app-v2-progresso [percentual]="c.percentual" [concluidos]="c.criteriosConcluidos" [aplicaveis]="c.criteriosAplicaveis" />
+      } @else { Não determinada }
+    }
+    @case ('onboarding') { <app-v2-badge [texto]="rotulo(onboarding, empresa.dimensoes?.situacaoOnboarding)" /> }
+    @case ('ativacao') { <app-v2-badge [texto]="rotulo(ativacao, empresa.dimensoes?.situacaoAtivacao)" /> }
+    @case ('recencia') { {{ rotulo(recencia, empresa.dimensoes?.recencia?.faixa) }} }
+  }
+</ng-template>

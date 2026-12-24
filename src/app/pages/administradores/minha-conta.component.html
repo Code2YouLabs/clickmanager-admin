@@ -1,0 +1,44 @@
+@if (v2) { <app-v2-cabecalho-pagina contexto="Administração" titulo="Minha conta" /> }
+<section class="admin-conta" [class.admin-conta--obrigatoria]="obrigatoria">
+  @if (!v2) { <h1>{{ obrigatoria ? 'Altere sua senha para continuar' : 'Minha conta' }}</h1> }
+  @if (auth.conta$ | async; as conta) {
+    @if (!obrigatoria) {
+      <dl class="admin-conta__dados">
+        <div><dt>Nome</dt><dd>{{ conta.nome }}</dd></div>
+        <div><dt>E-mail</dt><dd>{{ conta.email }}</dd></div>
+        <div><dt>ID da conta</dt><dd>{{ conta.id }}</dd></div>
+        <div><dt>Último acesso</dt><dd>{{ conta.ultimoLoginEm ? (conta.ultimoLoginEm | date:'dd/MM/yyyy HH:mm') : 'Sem acesso' }}</dd></div>
+      </dl>
+    } @else {
+      <p>{{ conta.email }}</p>
+    }
+  }
+  <mat-card class="cardWithShadow">
+    <mat-card-content>
+      @if (!obrigatoria) { <h2>Alterar senha</h2> }
+      <p>Use de 15 a 128 caracteres. Ao salvar, todas as suas sessões serão encerradas.</p>
+      <form class="admin-form" [formGroup]="form" (ngSubmit)="salvar()">
+        <mat-form-field appearance="outline">
+          <mat-label>Senha atual</mat-label>
+          <input matInput [type]="senhaAtual.visible() ? 'text' : 'password'" autocomplete="current-password" formControlName="senhaAtual" maxlength="256" required>
+          <button matIconSuffix appPasswordVisibility="senha atual" #senhaAtual="passwordVisibility"></button>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Nova senha</mat-label>
+          <input matInput [type]="novaSenha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="novaSenha" maxlength="256" required>
+          <button matIconSuffix appPasswordVisibility="nova senha" #novaSenha="passwordVisibility"></button>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Confirme a nova senha</mat-label>
+          <input matInput [type]="confirmacao.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="confirmacao" maxlength="256" required>
+          <button matIconSuffix appPasswordVisibility="confirmação da nova senha" #confirmacao="passwordVisibility"></button>
+        </mat-form-field>
+        @if (erro) { <p class="text-error" role="alert">{{ erro }}</p> }
+        <div class="admin-conta__acoes">
+          <button mat-flat-button color="primary" type="submit" [disabled]="enviando">Salvar nova senha</button>
+          <button mat-button type="button" (click)="auth.logout()" [disabled]="enviando">Encerrar todas as sessões</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</section>

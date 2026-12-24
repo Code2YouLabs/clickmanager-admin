@@ -1,0 +1,132 @@
+@let dentroEmpresa = contexto.ativo();
+@let empresa = contexto.empresa();
+<mat-sidenav-container class="estrutura" [class.compacta]="compact() && !mobile()" (backdropClick)="drawer.set(false)" data-ui>
+  <mat-sidenav id="v2-menu" class="lateral" [class.contextual]="mobile() && dentroEmpresa"
+    [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile() || drawer()" [disableClose]="true"
+    (keydown.escape)="fecharComEscape($event)" (closed)="restaurarFocoMenu()">
+    @if (mobile() && dentroEmpresa) {
+      <ng-container [ngTemplateOutlet]="menuEmpresa" />
+    } @else {
+      <div class="marca">
+        <a routerLink="/v2/empresas" queryParamsHandling="preserve" aria-label="ClickManager Admin" (click)="drawer.set(false)">
+          <img src="assets/images/logos/logoClickManager.png" alt="" width="186" height="44">
+        </a>
+        @if (mobile()) {
+          <button type="button" class="controle" aria-label="Fechar navegação" cdkFocusInitial (click)="drawer.set(false)">
+            <i-tabler name="x" aria-hidden="true" />
+          </button>
+        }
+      </div>
+      <nav aria-label="Navegação administrativa">
+        @for (grupo of grupos; track grupo.nome) {
+          <div class="grupo">
+            <span class="grupo-nome">{{ grupo.nome }}</span>
+            @for (item of grupo.itens; track item.rota) {
+              <a [routerLink]="item.rota" [queryParamsHandling]="item.rota === '/v2/empresas' ? 'preserve' : 'replace'"
+                routerLinkActive="selecionado" ariaCurrentWhenActive="page" (click)="drawer.set(false)"
+                [attr.title]="item.rota.startsWith('/v2/') ? item.label : item.label + ' · Admin atual'"
+                [attr.aria-label]="item.rota.startsWith('/v2/') ? item.label : item.label + ' · Admin atual'">
+                <i-tabler [name]="item.icon" aria-hidden="true" />
+                <span class="item-nome">{{ item.label }}</span>
+                @if (!item.rota.startsWith('/v2/')) {
+                  <i-tabler name="arrow-up-right" class="atalho" aria-hidden="true" />
+                }
+              </a>
+            }
+          </div>
+        }
+      </nav>
+    }
+  </mat-sidenav>
+  <mat-sidenav-content>
+    <header class="barra" [class.barra-contextual]="mobile() && dentroEmpresa">
+      <div class="identificacao">
+        <button #acionador type="button" class="controle" (click)="alternarMenu()"
+          [attr.aria-controls]="!mobile() && dentroEmpresa ? 'v2-menu-empresa' : 'v2-menu'"
+          [attr.aria-expanded]="mobile() ? drawer() : dentroEmpresa ? !contextualOculto() : !compact()"
+          [attr.aria-label]="mobile() ? (drawer() ? 'Fechar navegação' : 'Abrir navegação') :
+            dentroEmpresa ? (contextualOculto() ? 'Mostrar menu da empresa' : 'Ocultar menu da empresa') :
+            (compact() ? 'Expandir navegação global' : 'Recolher navegação global')">
+          <i-tabler name="menu-2" aria-hidden="true" />
+        </button>
+        @if (mobile() && dentroEmpresa) {
+          <div class="empresa-barra">
+            <span class="escopo">Empresa @if (contexto.id(); as id) { #{{ id }} }</span>
+            <strong [attr.title]="empresa?.nome">{{ empresa?.nome || (contexto.detalhe().estado === 'erro' ? 'Empresa indisponível' : 'Carregando empresa…') }}</strong>
+          </div>
+        } @else {
+          <span>ClickManager Admin</span>
+        }
+      </div>
+      <div class="acoes-barra">
+        @if (mobile() && dentroEmpresa && contexto.id() !== null) {
+          <button #trocaMobile type="button" class="controle" aria-label="Trocar empresa" title="Trocar empresa" (click)="trocar()">
+            <i-tabler name="repeat" aria-hidden="true" />
+          </button>
+        }
+        @if (auth.conta$ | async; as conta) {
+          <button type="button" class="conta" [matMenuTriggerFor]="menu" aria-label="Menu da conta">
+            <span class="iniciais" aria-hidden="true">{{ conta.nome.slice(0, 1).toUpperCase() }}</span>
+            <span class="conta-nome">{{ conta.nome }}</span>
+            <i-tabler name="dots-vertical" aria-hidden="true" />
+          </button>
+          <mat-menu #menu="matMenu" xPosition="before">
+            <a mat-menu-item routerLink="/v2/minha-conta">Minha conta</a>
+            <button mat-menu-item type="button" (click)="auth.logout()">Sair</button>
+          </mat-menu>
+        }
+      </div>
+    </header>
+    <div class="quadro" [class.duplo]="!mobile() && dentroEmpresa && !contextualOculto()">
+      @if (!mobile() && dentroEmpresa) {
+        <aside id="v2-menu-empresa" class="contextual" [hidden]="contextualOculto()" aria-label="Menu da empresa">
+          <ng-container [ngTemplateOutlet]="menuEmpresa" />
+        </aside>
+      }
+      <main class="conteudo" id="v2-conteudo">
+        <router-outlet />
+      </main>
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>
+
+<ng-template #menuEmpresa>
+  <div class="empresa-retorno">
+    <a routerLink="/v2/empresas" queryParamsHandling="preserve" (click)="drawer.set(false)">
+      <i-tabler name="arrow-left" aria-hidden="true" /> Todas as empresas
+    </a>
+    @if (mobile()) {
+      <button type="button" class="controle" aria-label="Fechar navegação" cdkFocusInitial (click)="drawer.set(false)">
+        <i-tabler name="x" aria-hidden="true" />
+      </button>
+    }
+  </div>
+  <div class="empresa-identidade">
+    <span class="escopo">Empresa @if (contexto.id(); as id) { #{{ id }} }</span>
+    <strong>{{ empresa?.nome || (contexto.detalhe().estado === 'erro' ? 'Empresa indisponível' : 'Carregando empresa…') }}</strong>
+    @if (empresa?.dimensoes; as dimensoes) {
+      <span class="empresa-meta">{{ rotulo(tipos, dimensoes.tipoEmpresa, 'Tipo não informado') }} · {{ rotulo(cadastro, dimensoes.situacaoCadastral, 'Não determinada') }}</span>
+    }
+    @if (contexto.id() !== null) {
+      <button type="button" class="empresa-troca" (click)="trocar(mobile())">
+        <i-tabler name="repeat" aria-hidden="true" /> Trocar empresa
+      </button>
+    }
+  </div>
+  @if (contexto.id(); as id) {
+    <nav class="empresa-nav" aria-label="Navegação da empresa">
+      @for (pagina of paginas; track pagina.rota) {
+        @if (pagina.rota === 'usuarios') {
+          <span class="grupo-nome">Gestão e suporte</span>
+        }
+        @if (pagina.rota === 'modulos') {
+          <span class="grupo-nome">Módulos e integrações</span>
+        }
+        <a [routerLink]="['/v2/empresas', id, pagina.rota]" queryParamsHandling="merge" [queryParams]="limparSelecaoContextual"
+          routerLinkActive="selecionado" ariaCurrentWhenActive="page" (click)="drawer.set(false)">
+          <i-tabler [name]="pagina.icon" aria-hidden="true" /> {{ pagina.titulo }}
+        </a>
+      }
+    </nav>
+  }
+</ng-template>

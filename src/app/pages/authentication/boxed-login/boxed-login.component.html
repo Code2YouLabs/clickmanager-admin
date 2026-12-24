@@ -8,17 +8,17 @@
 
       <div class="text-center login-heading">
         <h1>ClickManager Admin</h1>
-        <p>Acesso restrito ao painel administrativo de chamados.</p>
+        <p>Entre com sua conta de administrador.</p>
       </div>
 
       <form class="login-form" [formGroup]="form" (ngSubmit)="submit()">
-        <mat-label class="mat-subtitle-2 f-s-14 f-w-600 m-b-12 d-block">Usuário</mat-label>
+        <mat-label class="mat-subtitle-2 f-s-14 f-w-600 m-b-12 d-block">E-mail</mat-label>
         <mat-form-field appearance="outline" class="login-field" color="primary">
-          <input matInput formControlName="uname" />
-          @if(f['uname'].touched && f['uname'].invalid) {
+          <input matInput type="email" autocomplete="username" aria-label="E-mail" formControlName="email" />
+          @if(f['email'].touched && f['email'].invalid) {
           <mat-hint class="m-b-16 error-msg">
-            @if(f['uname'].errors && f['uname'].errors['required']) {
-            <div class="text-error">Usuário é obrigatório.</div>
+            @if(f['email'].errors && f['email'].errors['required']) {
+            <div class="text-error">E-mail é obrigatório.</div>
             }
           </mat-hint>
           }
@@ -26,7 +26,8 @@
 
         <mat-label class="mat-subtitle-2 f-s-14 f-w-600 m-b-12 d-block">Senha</mat-label>
         <mat-form-field appearance="outline" class="login-field" color="primary">
-          <input matInput type="password" formControlName="password" />
+          <input matInput [type]="senha.visible() ? 'text' : 'password'" autocomplete="current-password" aria-label="Senha" formControlName="password" />
+          <button matIconSuffix appPasswordVisibility="senha" #senha="passwordVisibility"></button>
           @if(f['password'].touched && f['password'].invalid) {
           <mat-hint class="m-b-16 error-msg">
             @if(f['password'].errors && f['password'].errors['required']) {

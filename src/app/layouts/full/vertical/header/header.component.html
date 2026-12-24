@@ -3,6 +3,7 @@
   <button
     mat-icon-button
     (click)="toggleCollapsed.emit()"
+    aria-label="Expandir ou recolher menu lateral"
     class="d-flex justify-content-center admin-topbar__toggle"
   >
     <i-tabler name="align-left" class="icon-20 d-flex"></i-tabler>
@@ -11,6 +12,7 @@
   <button
     mat-icon-button
     (click)="toggleMobileNav.emit()"
+    aria-label="Abrir menu lateral"
     class="d-flex justify-content-center admin-topbar__toggle"
   >
     <i-tabler name="align-left" class="icon-20 d-flex"></i-tabler>
@@ -50,6 +52,7 @@
     </div>
 
     <div class="admin-topbar__menu-actions">
+      <a mat-menu-item routerLink="/minha-conta">Minha conta</a>
       <button mat-menu-item (click)="alternarTelaCheia()">
         <i-tabler
           [name]="emTelaCheia ? 'arrows-minimize' : 'arrows-maximize'"

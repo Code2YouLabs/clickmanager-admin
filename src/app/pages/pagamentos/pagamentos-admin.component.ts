@@ -142,19 +142,6 @@ export class PagamentosAdminComponent implements OnInit {
     }).format(date);
   }
 
-  payloadFormatado(): string {
-    const raw = this.pagamentoSelecionado?.payloadJson?.trim();
-    if (!raw) {
-      return 'Sem payload disponível.';
-    }
-
-    try {
-      return JSON.stringify(JSON.parse(raw), null, 2);
-    } catch {
-      return raw;
-    }
-  }
-
   private carregarResumo(): void {
     this.carregandoResumo = true;
     this.pagamentosService.buscarResumo$()

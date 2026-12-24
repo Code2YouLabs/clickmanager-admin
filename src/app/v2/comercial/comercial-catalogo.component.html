@@ -1,0 +1,54 @@
+<app-v2-cabecalho-pagina [titulo]="titulo" contexto="Comercial">
+  @if (!planos) {
+  }
+  <app-v2-acao-cabecalho cabecalho-acao [texto]="acaoCadastro" [desabilitada]="catalogo().estado !== 'pronto'"
+    (acionar)="editar()">
+    <i-tabler name="plus" aria-hidden="true" />
+  </app-v2-acao-cabecalho>
+</app-v2-cabecalho-pagina>
+@let recurso = catalogo();
+@let dados = recurso.estado === 'pronto' ? recurso.dados : null;
+<app-v2-lista [rotulo]="titulo" [colunas]="colunas" [celula]="celula" [navegavel]="false"
+  [linhas]="dados?.itens ?? null" [pagina]="dados?.pagina ?? 0"
+  [temProxima]="dados?.temProxima ?? null" [tamanho]="dados?.tamanho ?? 20" [tamanhos]="tamanhos" [progressoMobile]="dados?.progressoMobile ?? null"
+  (paginar)="mudarPagina($event)" (carregarMais)="pedirMais.next()" (reiniciar)="revisao.next()">
+  <app-v2-busca lista-ferramenta class="busca-diretorio" [rotulo]="planos ? 'Buscar plano' : 'Buscar cupom'"
+    placeholder="Nome ou código" [limite]="200" [valor]="busca()" (enviar)="buscar($event)" />
+  <app-v2-ferramentas-filtro lista-ferramenta [quantidade]="quantidadeFiltros()" [mostrarLimpar]="!!(busca() || quantidadeFiltros())"
+    (filtrar)="abrirFiltros()" (limpar)="limparFiltros()" />
+  <ng-container lista-estado>
+    @switch (recurso.estado) {
+      @case ('carregando') { <app-v2-estado titulo="Carregando catálogo…" /> }
+      @case ('erro') {
+        <app-v2-estado titulo="Catálogo indisponível" [descricao]="erro(recurso.status)" [erro]="true"
+          [repetir]="recurso.status !== 401 && recurso.status !== 403" (tentativa)="revisao.next()" />
+      }
+      @case ('pronto') {
+        @if (!recurso.dados.itens.length) {
+          <app-v2-estado titulo="Nenhum item nesta página" />
+          @if (recurso.dados.pagina) { <button mat-button type="button" (click)="paginar(recurso.dados.pagina - 1)">Página anterior</button> }
+        }
+      }
+    }
+  </ng-container>
+</app-v2-lista>
+<ng-template #celula let-linha let-coluna="coluna">
+  @switch (coluna) {
+    @case ('nome') {
+      <strong>{{ linha.nome }}</strong>
+      <span data-v2-detalhe>{{ linha.codigo }} @if (linha.descricao) { · {{ linha.descricao }} }</span>
+    }
+    @case ('condicao') { <strong>{{ linha.condicao }}</strong><span data-v2-detalhe>{{ linha.detalhe }}</span> }
+    @case ('periodo') { {{ linha.periodo }} }
+    @case ('ativo') { <app-v2-badge [texto]="linha.ativo ? 'Disponível' : 'Inativo'" [tom]="linha.ativo ? 'positivo' : 'neutro'" /> }
+    @case ('acoes') {
+      <div class="acoes">
+        <button mat-button type="button" [attr.aria-label]="'Editar ' + linha.nome" (click)="editar(linha)">Editar</button>
+        <button mat-button type="button"
+          [attr.aria-label]="(linha.ativo ? 'Desativar ' : 'Disponibilizar ') + linha.nome" (click)="alternar(linha)">
+          {{ linha.ativo ? 'Desativar' : 'Disponibilizar' }}
+        </button>
+      </div>
+    }
+  }
+</ng-template>

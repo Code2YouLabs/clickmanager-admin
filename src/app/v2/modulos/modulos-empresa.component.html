@@ -1,0 +1,145 @@
+@if (!codigo()) {
+  @let recurso = lista();
+  @let itens = recurso?.estado === 'pronto' ? recurso.dados : null;
+  <app-v2-lista rotulo="Módulos da empresa" [colunas]="colunas" [linhas]="itens" [celula]="moduloCelula">
+    <ng-container lista-estado>
+      @if (!recurso || recurso.estado === 'carregando') { <app-v2-estado titulo="Carregando módulos…" /> }
+      @if (recurso?.estado === 'erro') {
+        <app-v2-estado titulo="Módulos indisponíveis" [erro]="true" [repetir]="true" (tentativa)="atualizar()" />
+      }
+      @if (itens && !itens.length) { <app-v2-estado titulo="Nenhum módulo disponível para gestão" /> }
+    </ng-container>
+  </app-v2-lista>
+} @else {
+  @let recurso = detalhe();
+  @if (recurso?.estado === 'pronto') {
+    @let modulo = recurso.dados;
+    @let tecnica = diagnostico();
+    @if (modulo.lifecycle; as ciclo) {
+      <app-v2-secao titulo="Retenção e limpeza">
+        <dl>
+          <div><dt>Situação</dt><dd>{{ estadosLifecycle[ciclo.estado] }}</dd></div>
+          <div><dt>Desativado em</dt><dd>{{ ciclo.desativadaEm | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div><dt>Prazo de limpeza</dt><dd>{{ ciclo.limparEm | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+          @if (ciclo.estado === 'RETENCAO') {
+            <div><dt>Tempo restante</dt><dd>{{ prazoRestante(ciclo.segundosRestantes) }}</dd></div>
+            @if (tecnica?.estado === 'pronto') {
+              @if (whatsapp(tecnica.dados); as dados) { <div><dt>Mensagens pendentes</dt><dd>{{ dados.pendentes }}</dd></div> }
+            }
+            <div><dt>Despacho</dt><dd>{{ ciclo.drenagem ? 'Pendências elegíveis' : 'Interrompido' }}</dd></div>
+          }
+        </dl>
+      </app-v2-secao>
+    }
+    <app-v2-secao titulo="Disponibilidade e direito de uso">
+      <dl>
+        <div><dt>Catálogo</dt><dd>{{ modulo.disponivel ? 'Disponível' : 'Indisponível' }}</dd></div>
+        <div><dt>Compatibilidade</dt><dd>{{ modulo.compativel ? 'Compatível' : 'Incompatível' }}</dd></div>
+        <div><dt>Direito de uso</dt><dd>{{ modulo.direitoConcedido ? 'Concedido' : 'Não concedido' }}</dd></div>
+        <div><dt>Origem do direito</dt><dd>{{ modulo.origem === 'LEGADO' ? 'Habilitação anterior' :
+          modulo.origem === 'ADMINISTRATIVA' ? 'Concessão administrativa' : 'Sem registro' }}</dd></div>
+        <div><dt>Habilitação</dt><dd>{{ modulo.habilitado ? 'Habilitado' : 'Desabilitado' }}</dd></div>
+        <div><dt>Acesso à plataforma</dt><dd>{{ modulo.acessoPlataforma ? 'Permitido' : 'Bloqueado' }}</dd></div>
+        @if (!modulo.lifecycle || modulo.situacao === 'SEM_DIREITO') {
+          <div><dt>Situação</dt><dd><app-v2-badge [texto]="situacoes[modulo.situacao]" /></dd></div>
+        }
+      </dl>
+    </app-v2-secao>
+    <app-v2-secao titulo="Configuração, conexão e atividade">
+      @if (tecnica?.estado === 'pronto') {
+        @let dados = tecnica.dados;
+        @if (whatsapp(dados); as w) {
+          <dl>
+            <div><dt>Conexão</dt><dd>{{ conexoes[w.conexao] || 'Indisponível' }}</dd></div>
+            <div><dt>Última observação</dt><dd>{{ (w.observadaEm | date:'dd/MM/yyyy HH:mm') || 'Sem registro' }}</dd></div>
+            <div><dt>Automações configuradas</dt><dd>{{ w.automacoesConfiguradas ? 'Sim' : 'Não' }}</dd></div>
+          </dl>
+          <p class="nota">Atividade de {{ w.inicioPeriodo | date:'dd/MM/yyyy' }} a {{ w.fimPeriodo | date:'dd/MM/yyyy' }}</p>
+        } @else if (links(dados); as l) {
+          <p class="nota">Atividade de {{ l.inicioPeriodo | date:'dd/MM/yyyy' }} a {{ l.fimPeriodo | date:'dd/MM/yyyy' }}</p>
+        }
+        <app-v2-indicadores [itens]="indicadores(dados)" />
+      } @else if (tecnica?.estado === 'erro') {
+        <app-v2-estado titulo="Diagnóstico indisponível" [erro]="true" [repetir]="true" (tentativa)="atualizar()" />
+      } @else {
+        <app-v2-estado titulo="Carregando diagnóstico…" />
+      }
+    </app-v2-secao>
+    @let registros = historico();
+    @let dadosHistorico = registros?.estado === 'pronto' ? registros.dados : null;
+    <app-v2-secao titulo="Histórico administrativo">
+      <app-v2-lista rotulo="Histórico administrativo do módulo" [colunas]="colunasHistorico"
+        [linhas]="dadosHistorico?.itens ?? null" [celula]="historicoCelula" [navegavel]="false"
+        [pagina]="tabela().pagina" [tamanho]="tabela().tamanho" [tamanhos]="tamanhos"
+        [temProxima]="dadosHistorico?.temProxima ?? null" [progressoMobile]="dadosHistorico?.progressoMobile ?? null"
+        (paginar)="paginar($event)" (carregarMais)="mais.next()" (reiniciar)="atualizar()">
+        <ng-container lista-estado>
+          @if (!registros || registros.estado === 'carregando') { <app-v2-estado titulo="Carregando histórico…" /> }
+          @if (registros?.estado === 'erro') {
+            <app-v2-estado titulo="Histórico indisponível" [erro]="true" [repetir]="true" (tentativa)="atualizar()" />
+          }
+          @if (dadosHistorico && !dadosHistorico.itens.length) { <app-v2-estado titulo="Nenhuma operação nesta página" /> }
+        </ng-container>
+      </app-v2-lista>
+    </app-v2-secao>
+  } @else if (recurso?.estado === 'erro') {
+    <app-v2-estado [titulo]="recurso.status === 404 ? 'Módulo não encontrado' : 'Módulo indisponível'" [erro]="true"
+      [repetir]="recurso.status !== 404" (tentativa)="atualizar()" />
+  } @else {
+    <app-v2-estado titulo="Carregando módulo…" />
+  }
+}
+<ng-template #moduloCelula let-modulo let-coluna="coluna">
+  @switch (coluna) {
+    @case ('modulo') {
+      <a data-v2-linha [routerLink]="[modulo.codigo]" queryParamsHandling="preserve">{{ modulo.nome }}</a>
+      <small data-v2-detalhe>{{ modulo.descricao }}</small>
+    }
+    @case ('direito') { {{ modulo.direitoConcedido ? 'Concedido' : 'Não concedido' }} }
+    @case ('operacao') { {{ modulo.habilitado ? 'Habilitado' : 'Desabilitado' }} }
+    @case ('situacao') { <app-v2-badge [texto]="situacao(modulo)" /> }
+  }
+</ng-template>
+<ng-template #historicoCelula let-linha let-coluna="coluna">
+  @switch (coluna) {
+    @case ('operacao') {
+      <span class="operacao-titulo">{{ rotuloOperacao(linha) }}</span>
+      <small>{{ rotuloMotivo(linha) }}</small>
+    }
+    @case ('data') { {{ linha.evento.ocorridoEm | date:'dd/MM/yyyy HH:mm' }} }
+    @case ('ator') { {{ linha.evento.administradorNome }} }
+    @case ('efeito') {
+      {{ linha.metadados.depois.direitoConcedido ? 'Direito concedido' : 'Sem direito' }}
+      · {{ linha.metadados.depois.habilitado ? 'Habilitado' : 'Desabilitado' }}
+    }
+  }
+</ng-template>
+
+
+<ng-template #acoesCabecalho>
+  @let recurso = detalhe();
+  @if (codigo() && recurso?.estado === 'pronto') {
+    @let modulo = recurso.dados;
+    @let comandos = acoes(modulo);
+    @if (comandos[0]; as principal) {
+      <app-v2-acao-cabecalho [texto]="principal === 'HABILITAR' && modulo.lifecycle ? 'Reativar' : operacoes[principal].titulo"
+        (acionar)="abrir(modulo, principal)">
+        @if (principal === 'HABILITAR' && modulo.lifecycle) {
+          <i-tabler name="refresh" aria-hidden="true" />
+        } @else {
+          <i-tabler name="settings" aria-hidden="true" />
+        }
+      </app-v2-acao-cabecalho>
+    }
+    @if (comandos.length > 1) {
+      <button mat-icon-button type="button" [matMenuTriggerFor]="menuModulo" aria-label="Mais ações">
+        <i-tabler name="dots-vertical" aria-hidden="true" />
+      </button>
+      <mat-menu #menuModulo="matMenu">
+        @for (acao of comandos.slice(1); track acao) {
+          <button mat-menu-item type="button" (click)="abrir(modulo, acao, acao === 'DESABILITAR' && modulo.codigo === 'CLICKWHATSAPP')">{{ acao === 'DESABILITAR' && modulo.codigo === 'CLICKWHATSAPP' ? 'Suspender por segurança' : operacoes[acao].titulo }}</button>
+        }
+      </mat-menu>
+    }
+  }
+</ng-template>

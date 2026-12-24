@@ -20,15 +20,15 @@
   justify-content: space-between;
   gap: 16px;
   padding: 24px;
-  background: linear-gradient(135deg, #f8fbff 0%, #eef6ff 100%);
+  background: var(--admin-surface);
 }
 
 .eyebrow {
   display: inline-flex;
   padding: 7px 12px;
   border-radius: 999px;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--admin-accent-light);
+  color: var(--admin-link);
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;

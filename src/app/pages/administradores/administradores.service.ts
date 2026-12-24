@@ -1,0 +1,40 @@
+import { HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { ContaAdmin } from '../../models/conta-admin';
+import { ApiService } from '../../services/api.service';
+
+export interface PaginaAdmin {
+  itens: ContaAdmin[];
+  total: number;
+  pagina: number;
+  tamanho: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdministradoresService {
+  private readonly caminho = 'api/admin/usuarios';
+
+  constructor(private readonly api: ApiService) {}
+
+  listar(busca: string, ativo: string, pagina: number, tamanho: number) {
+    let params = new HttpParams().set('busca', busca).set('pagina', pagina).set('tamanho', tamanho);
+    if (ativo !== '') params = params.set('ativo', ativo);
+    return this.api.get<PaginaAdmin>(this.caminho, params);
+  }
+
+  criar(entrada: { nome: string; email: string; senha: string; ativo: boolean }) {
+    return this.api.post<ContaAdmin>(this.caminho, entrada);
+  }
+
+  editar(id: number, entrada: { nome: string; email: string; confirmado: boolean; senhaOperador?: string }) {
+    return this.api.put<ContaAdmin>(`${this.caminho}/${id}`, entrada);
+  }
+
+  situacao(id: number, ativo: boolean) {
+    return this.api.patch<ContaAdmin>(`${this.caminho}/${id}/ativo`, { ativo, confirmado: true });
+  }
+
+  redefinir(id: number, senhaOperador: string, novaSenha: string) {
+    return this.api.put<void>(`${this.caminho}/${id}/senha`, { senhaOperador, novaSenha, confirmado: true });
+  }
+}

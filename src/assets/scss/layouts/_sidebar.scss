@@ -1,4 +1,5 @@
 @use "../variables" as *;
+@use "@angular/material" as mat;
 
 .mat-drawer.sidebarNav {
   width: $sidenav-desktop;
@@ -156,10 +157,9 @@ body {
         margin-bottom: 8px;
         text-transform: uppercase;
         font-size: 0.75rem;
-        opacity: 0.5;
         font-weight: 700;
         margin-top: 24px;
-        color: var(--mat-sys-on-background);
+        color: var(--admin-shell-secondary);
         padding: 3px 16px !important;
       }
 
@@ -174,147 +174,9 @@ body {
           font-size: 15px;
         }
 
-        &.tranparent {
-          &:hover:before,
-          &:before {
-            content: "";
-            width: 0;
-            background-color: transparent;
-          }
-
-          .mat-mdc-list-item-icon {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            svg {
-              width: 13px !important;
-              height: 13px !important;
-              fill: var(--mat-sys-on-background);
-            }
-          }
-
-          &.activeMenu,
-          &:hover {
-            .mdc-list-item__primary-text {
-              font-weight: 600;
-            }
-          }
-        }
-        &.primary {
-          &.activeMenu,
-          &.expanded,
-          &:hover {
-            .mdc-list-item__primary-text,
-            .mat-mdc-list-item-icon {
-              color: var(--mat-sys-primary) !important;
-            }
-          }
-
-          &:before {
-            background-color: var(--mat-sys-primary-fixed-dim);
-          }
-        }
-
-        &.secondary {
-          &.activeMenu,
-          &.expanded,
-          &:hover {
-            .mdc-list-item__primary-text,
-            .mat-mdc-list-item-icon {
-              color: var(--mat-sys-secondary) !important;
-            }
-          }
-
-          &:before {
-            background-color: var(--mat-sys-secondary-fixed-dim);
-          }
-        }
-
-        &.warning {
-          &.activeMenu,
-          &.expanded,
-          &:hover {
-            .mdc-list-item__primary-text,
-            .mat-mdc-list-item-icon {
-              color: $warning !important;
-            }
-          }
-
-          &:before {
-            background-color: $light-warning;
-          }
-        }
-
-        &.error {
-          &.activeMenu,
-          &.expanded,
-          &:hover {
-            .mdc-list-item__primary-text,
-            .mat-mdc-list-item-icon {
-              color: $error !important;
-            }
-          }
-
-          &:before {
-            background-color: $light-error;
-          }
-        }
-
-        &.success {
-          &.activeMenu,
-          &.expanded,
-          &:hover {
-            .mdc-list-item__primary-text,
-            .mat-mdc-list-item-icon {
-              color: $success !important;
-            }
-          }
-
-          &:before {
-            background-color: $light-success;
-          }
-        }
-
-        &:before {
-          content: "";
-          display: block;
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          left: -16px;
-          right: unset;
-          width: 0;
-          height: 100%;
-          opacity: 1;
-          z-index: -1;
-          border-radius: 0 24px 24px 0;
-          transition: all 0.4s ease-in-out;
-        }
-
-        &:hover {
-          &:before {
-            content: "";
-            width: 100%;
-          }
-
-          .mdc-list-item__primary-text {
-            color: var(--mat-sys-on-background) !important;
-          }
-
-          .mat-mdc-list-item-icon {
-            color: var(--mat-sys-on-background) !important;
-          }
-        }
-
         &.twoline {
           height: 60px;
           align-items: center;
-        }
-
-        &:before,
-        &:focus {
-          z-index: -1;
         }
 
         &.disabled {
@@ -329,36 +191,13 @@ body {
           font-size: 12px;
         }
 
-        &.expanded:before,
-        &.activeMenu:before {
-          content: "";
-          width: 100%;
-        }
-
-        &.activeMenu {
-          &:before {
-            width: 100%;
-          }
-
-          background-color: transparent !important;
-          color: unset !important;
-
-          .mdc-list-item__primary-text {
-            color: var(--mat-sys-on-background) !important;
-          }
-
-          .mat-mdc-list-item-icon {
-            color: var(--mat-sys-on-background) !important;
-          }
-        }
-
         .mdc-list-item__start {
           margin-right: 14px;
           margin-left: 0 !important;
           width: 20px;
           height: 20px;
           fill: transparent !important;
-          color: var(--mat-sys-on-background);
+          color: var(--admin-shell-muted);
           display: flex;
         }
 
@@ -370,13 +209,20 @@ body {
           .arrow-icon {
             display: flex;
 
-            .mat-icon {
-              font-size: 18px;
+            .submenu-chevron {
               width: 18px;
               height: 18px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
+              display: inline-grid;
+              place-items: center;
+
+              &::before {
+                content: "";
+                width: 7px;
+                height: 7px;
+                border: solid currentColor;
+                border-width: 0 2px 2px 0;
+                transform: translateY(-2px) rotate(45deg);
+              }
             }
           }
         }
@@ -389,4 +235,81 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+html.deep_teal_theme .mat-drawer.sidebarNav {
+  --ring: var(--admin-accent);
+  background-color: var(--admin-shell);
+  color: var(--admin-shell-text);
+  box-shadow: inset -1px 0 var(--admin-shell-border) !important;
+
+  @include mat.list-overrides((
+    list-item-label-text-color: var(--admin-shell-secondary),
+    list-item-hover-label-text-color: var(--admin-shell-text),
+    list-item-focus-label-text-color: var(--admin-shell-text),
+    list-item-leading-icon-color: var(--admin-shell-muted),
+    list-item-hover-state-layer-color: transparent,
+    list-item-focus-state-layer-color: transparent,
+  ));
+
+  .menu-list-item {
+    .hide-menu,
+    .arrow-icon {
+      color: var(--mat-list-list-item-label-text-color);
+    }
+
+    &:not(.disabled):hover {
+      @include mat.list-overrides((list-item-label-text-color: var(--admin-shell-text)));
+      background-color: var(--admin-shell-hover);
+    }
+
+    &.activeMenu,
+    &.expanded {
+      @include mat.list-overrides((list-item-label-text-color: var(--admin-shell-text)));
+      background-color: var(--admin-shell-selected);
+      box-shadow: inset 3px 0 var(--admin-accent);
+
+      .routeIcon {
+        color: var(--admin-shell-selected-icon);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--admin-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  app-sidebar > div {
+    border-bottom: 1px solid var(--admin-shell-border);
+  }
+
+  // The existing ClickManager artwork has a dark wordmark.
+  .branding .logodark {
+    display: inline-block;
+    width: max-content;
+    background: var(--admin-surface);
+    border-radius: 5px;
+  }
+
+  .branding .logodark img {
+    display: block;
+    max-width: none;
+  }
+
+  .sidebar-close {
+    color: var(--admin-shell-muted);
+
+    &:hover {
+      color: var(--admin-shell-text);
+      background: var(--admin-shell-hover);
+    }
+  }
+}
+
+@media (min-width: 1024px) {
+  html.deep_teal_theme .sidebarNav-mini .sidebarNav:not(:hover) .branding .logodark {
+    width: 38px;
+    overflow: hidden;
+  }
 }

@@ -1,0 +1,91 @@
+<app-v2-painel-lateral [titulo]="'Chamado #' + dados.id" [fechamentoBloqueado]="enviando()">
+  @let consulta = remoto();
+  @if (consulta.estado === 'pronto') {
+    @let chamado = consulta.dados;
+    <div class="chamado">
+      <app-v2-secao [titulo]="chamado.assunto">
+        <dl>
+          <div><dt>Empresa</dt><dd>
+            @if (dados.empresa === null) {
+              <a [routerLink]="['/v2/empresas', chamado.empresaId, 'chamados']" [queryParams]="{ gestao_chamados_id: chamado.id }">{{ chamado.empresaNome || '#' + chamado.empresaId }}</a>
+            } @else { {{ chamado.empresaNome || '#' + chamado.empresaId }} }
+          </dd></div>
+          <div><dt>Solicitante</dt><dd>{{ chamado.usuarioSolicitanteNome || '#' + chamado.usuarioSolicitanteId }}</dd></div>
+          <div><dt>Situação</dt><dd><app-v2-badge [texto]="rotulo(status, chamado.status)" /></dd></div>
+          <div><dt>Prioridade</dt><dd>{{ rotulo(prioridade, chamado.prioridade) }}</dd></div>
+          <div><dt>Categoria</dt><dd>{{ rotulo(categoria, chamado.categoria) }}</dd></div>
+          <div><dt>Aberto em</dt><dd>{{ chamado.criadoEm | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+        </dl>
+      </app-v2-secao>
+      <app-v2-secao titulo="Conversa">
+        <ul>
+          @for (item of chamado.mensagens; track item.id) {
+            <li>
+              <div class="mensagem-meta">
+                <strong>{{ item.autorNome || 'Autor não informado' }}</strong>
+                <time [attr.datetime]="item.criadaEm">{{ item.criadaEm | date:'dd/MM/yyyy HH:mm' }}</time>
+                @if (item.interna) { <app-v2-badge texto="Nota interna" tom="atencao" /> }
+              </div>
+              <p>{{ item.mensagem }}</p>
+            </li>
+          } @empty { <li>Nenhuma mensagem registrada.</li> }
+        </ul>
+      </app-v2-secao>
+      <app-v2-secao titulo="Histórico de situações">
+        @let registro = historico();
+        @if (registro.estado === 'pronto') {
+          <ul>
+            @for (item of registro.dados; track item.evento.id) {
+              <li>{{ item.evento.ocorridoEm | date:'dd/MM/yyyy HH:mm' }} · {{ item.evento.administradorNome }}
+                <p>@if (item.metadados.statusAnterior) { {{ rotulo(status, item.metadados.statusAnterior) }} → }
+                  {{ rotulo(status, item.metadados.status) }}</p>
+              </li>
+            } @empty { <li>Nenhuma mudança administrativa registrada.</li> }
+          </ul>
+        } @else {
+          <app-v2-estado [titulo]="registro.estado === 'erro' ? 'Histórico indisponível' : 'Carregando histórico…'"
+            [erro]="registro.estado === 'erro'" [repetir]="registro.estado === 'erro'" (tentativa)="atualizar()" />
+        }
+      </app-v2-secao>
+      <form id="operar-chamado" class="v2-painel-formulario" (ngSubmit)="salvar(chamado)">
+        <label class="v2-painel-campo">Ação
+          <select name="operacao" [(ngModel)]="operacao" [disabled]="enviando()">
+            <option value="publica">Responder ao cliente</option>
+            <option value="interna">Registrar nota interna</option>
+            <option value="situacao">Alterar situação</option>
+          </select>
+        </label>
+        @if (operacao === 'situacao') {
+          <label class="v2-painel-campo">Nova situação
+            <select name="destino" [(ngModel)]="destino" required>
+              <option value="">Selecione</option>
+              @for (opcao of opcoes; track opcao[0]) {
+                @if (opcao[0] !== chamado.status) { <option [value]="opcao[0]">{{ opcao[1] }}</option> }
+              }
+            </select>
+          </label>
+        } @else if (fechado(chamado)) {
+          <p>Para publicar uma mensagem, altere a situação do chamado.</p>
+        } @else {
+          <label class="v2-painel-campo">{{ operacao === 'interna' ? 'Nota visível apenas no Admin' : 'Mensagem visível ao cliente' }}
+            <textarea rows="4" name="texto" [(ngModel)]="texto" [disabled]="enviando()" maxlength="10000" required></textarea>
+          </label>
+        }
+      </form>
+      @if (retorno()) { <p role="status">{{ retorno() }}</p> }
+      @if (falha()) { <p role="alert">{{ falha() }}</p> }
+    </div>
+  } @else if (consulta.estado === 'erro') {
+    <app-v2-estado titulo="Chamado indisponível" [descricao]="mensagemErro(consulta.status)" [erro]="true"
+      [repetir]="consulta.status !== 404" (tentativa)="atualizar()" />
+  } @else { <app-v2-estado titulo="Carregando chamado…" /> }
+  <ng-container painel-rodape>
+    <button mat-button type="button" [disabled]="enviando()" (click)="ref.close()">Fechar</button>
+    @if (consulta.estado === 'pronto') {
+      <button mat-flat-button type="submit" form="operar-chamado"
+        [disabled]="enviando() || (operacao === 'situacao' ? !destino : fechado(consulta.dados) || !texto.trim())">
+        {{ enviando() ? 'Salvando…' : operacao === 'situacao' ? 'Confirmar situação' : operacao === 'interna' ? 'Registrar nota' : 'Publicar resposta' }}
+      </button>
+    }
+  </ng-container>
+</app-v2-painel-lateral>

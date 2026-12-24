@@ -1,0 +1,49 @@
+@if (tipo === 'experimentacao') {
+  <app-v2-politica-trial />
+} @else if (empresa() === null) {
+  <app-v2-cabecalho-pagina [titulo]="titulo" contexto="Comercial">
+    @if (tipo === 'pagamentos') { <a cabecalho-acao mat-stroked-button routerLink="/v2/pagamentos/legados">Pagamentos legados</a> }
+  </app-v2-cabecalho-pagina>
+}
+@let recurso = lista();
+@let dados = recurso.estado === 'pronto' ? recurso.dados : null;
+<app-v2-lista [rotulo]="titulo" [colunas]="colunas" [celula]="celula"
+  [linhas]="dados?.itens ?? null"
+  [temProxima]="dados?.temProxima ?? null" [tamanho]="dados?.tamanho ?? 20" [tamanhos]="tamanhos" [pagina]="dados?.pagina ?? 0" [progressoMobile]="dados?.progressoMobile ?? null"
+  (paginar)="mudarPagina($event)" (carregarMais)="pedirMais.next()" (reiniciar)="repetir()">
+  @if (tipo === 'experimentacao') {
+    <app-v2-busca lista-ferramenta class="busca-diretorio" rotulo="Buscar empresa em experimentação"
+      placeholder="Nome ou número da empresa" [limite]="200" [valor]="busca()" (enviar)="buscar($event)" />
+  }
+  @if (campos().length) {
+    <app-v2-ferramentas-filtro lista-ferramenta [quantidade]="quantidadeFiltros()" [mostrarLimpar]="!!(quantidadeFiltros() || busca())"
+      (filtrar)="abrirFiltros()" (limpar)="limparFiltros()" />
+  }
+  <ng-container lista-estado>
+    @switch (recurso.estado) {
+      @case ('carregando') { <app-v2-estado titulo="Carregando registros…" /> }
+      @case ('erro') { <app-v2-estado titulo="Consulta indisponível" [descricao]="erro(recurso.status)" [erro]="true" [repetir]="recurso.status !== 401 && recurso.status !== 403" (tentativa)="repetir()" /> }
+      @case ('pronto') {
+        @if (!recurso.dados.itens.length) {
+          <app-v2-estado titulo="Nenhum registro nesta página" />
+          @if (recurso.dados.pagina > 0) { <button mat-button type="button" (click)="paginar(recurso.dados.pagina - 1)">Página anterior</button> }
+        }
+      }
+    }
+  </ng-container>
+</app-v2-lista>
+<ng-template #celula let-linha let-coluna="coluna">
+  @switch (coluna) {
+    @case ('nome') {
+      @if (linha.empresa) {
+        <a data-v2-linha [routerLink]="destino(linha)" [queryParams]="parametrosDestino(linha)">{{ linha.nome }}</a>
+      } @else {
+        <button type="button" data-v2-linha (click)="abrirBeneficio(linha)">{{ linha.nome }}</button>
+      }
+      <span data-v2-detalhe>{{ linha.nota }}</span>
+    }
+    @case ('status') { <app-v2-badge [texto]="linha.status" /> }
+    @case ('periodo') { {{ linha.periodo }} }
+    @case ('valor') { <strong>{{ linha.valor }}</strong> }
+  }
+</ng-template>

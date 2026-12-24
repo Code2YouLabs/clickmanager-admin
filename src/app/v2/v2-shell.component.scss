@@ -1,0 +1,303 @@
+:host {
+  display: block;
+  color: var(--admin-text);
+}
+
+.estrutura {
+  height: 100dvh;
+  background: var(--admin-background);
+  color: inherit;
+}
+
+.lateral,
+.barra {
+  background: var(--admin-shell);
+  color: var(--admin-shell-text);
+}
+
+.lateral {
+  width: min(232px, calc(100vw - 44px));
+  border: 0;
+  border-inline-end: 1px solid var(--admin-shell-border);
+  border-radius: 0;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--admin-shell-border);
+
+  a {
+    display: block;
+    width: 154px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--admin-surface);
+  }
+
+  img {
+    display: block;
+    width: 154px;
+    height: auto;
+    max-width: none;
+  }
+}
+
+nav {
+  padding: 14px 10px;
+}
+
+.grupo + .grupo {
+  margin-top: 16px;
+}
+
+.grupo-nome {
+  display: block;
+  padding: 0 8px 5px;
+  color: var(--admin-shell-muted);
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+
+nav a, .controle, .conta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--admin-shell-secondary);
+  text-decoration: none;
+  font: inherit;
+
+  &:hover {
+    background: var(--admin-shell-hover);
+    color: var(--admin-shell-text);
+  }
+}
+
+.lateral :is(a, button):focus-visible,
+.barra button:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: -2px;
+}
+
+nav a {
+  min-height: 38px;
+  padding: 6px 8px;
+  font-size: .83rem;
+
+  &.selecionado {
+    background: var(--admin-shell-selected);
+    box-shadow: inset 2px 0 var(--admin-accent);
+    color: var(--admin-shell-text);
+
+    i-tabler { color: var(--admin-shell-selected-icon); }
+  }
+}
+
+i-tabler {
+  width: 17px;
+  height: 17px;
+}
+
+.atalho {
+  margin-inline-start: auto;
+  color: var(--admin-shell-muted);
+  width: 13px;
+  height: 13px;
+}
+
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding-inline: clamp(12px, 2vw, 30px);
+  border-bottom: 1px solid var(--admin-shell-border);
+}
+
+.identificacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.controle, .conta {
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.conta {
+  font-size: .82rem;
+}
+
+.conta-nome {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iniciais {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--admin-shell-border);
+  border-radius: 50%;
+  background: var(--admin-shell-selected);
+  color: var(--admin-shell-text);
+  font-weight: 700;
+}
+
+.conteudo {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 30px);
+}
+
+.compacta {
+  .marca { justify-content: center; padding-inline: 10px; }
+  .marca a { width: 32px; }
+  .marca img { width: 154px; }
+  .lateral :is(.grupo-nome, .item-nome, .atalho) { display: none; }
+  .lateral nav a { justify-content: center; padding-inline: 0; }
+  .grupo + .grupo { padding-top: 9px; margin-top: 9px; border-top: 1px solid var(--admin-shell-border); }
+
+}
+
+@media (width > 900px) {
+  .estrutura { --v2-menu-global-largura: 232px; }
+  .estrutura.compacta { --v2-menu-global-largura: 62px; }
+  .lateral { width: var(--v2-menu-global-largura); }
+  mat-sidenav-content { margin-left: var(--v2-menu-global-largura) !important; }
+}
+
+@media (max-width: 480px) {
+  .conta-nome { display: none; }
+}
+
+/* The global sidenav keeps the existing compact geometry. The company rail sits below the toolbar. */
+mat-sidenav-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.barra { flex: none; }
+.quadro {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.quadro.duplo { grid-template-columns: 228px minmax(0, 1fr); }
+.conteudo, aside.contextual { min-height: 0; overflow: auto; }
+.conteudo { overscroll-behavior: contain; }
+
+.contextual, .barra-contextual {
+  background: var(--admin-company-shell);
+  color: var(--admin-shell-text);
+}
+
+.lateral.contextual { width: min(330px, calc(100vw - 32px)); }
+.contextual { border-inline-end: 1px solid var(--admin-company-divider); }
+.barra-contextual { border-bottom-color: var(--admin-company-divider); }
+
+.empresa-retorno {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--admin-company-divider);
+}
+
+.empresa-retorno a,
+.empresa-troca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--admin-company-muted);
+  text-decoration: none;
+  text-align: start;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.empresa-retorno i-tabler, .empresa-troca i-tabler { flex: none; }
+
+.empresa-identidade {
+  display: grid;
+  gap: 5px;
+  padding: 15px 14px;
+  border-bottom: 1px solid var(--admin-company-divider);
+}
+
+.empresa-identidade strong { color: var(--admin-shell-text); overflow-wrap: anywhere; line-height: 1.35; }
+.empresa-meta, .escopo { color: var(--admin-company-muted); font-size: .76rem; overflow-wrap: anywhere; }
+.escopo { font-weight: 650; }
+.empresa-troca {
+  justify-self: start;
+  margin: 4px 0 0 -4px;
+  border: 1px solid var(--admin-company-divider);
+  background: transparent;
+  cursor: pointer;
+}
+
+.empresa-nav { padding: 10px; }
+.empresa-nav .grupo-nome { margin-top: 12px; color: var(--admin-company-muted); }
+.empresa-nav a { color: var(--admin-shell-text); font-weight: 600; }
+
+.contextual :is(a, button):hover,
+.barra-contextual button:hover {
+  background: var(--admin-company-selected);
+  color: var(--admin-shell-text);
+}
+
+.contextual .empresa-nav a.selecionado {
+  background: var(--admin-company-selected);
+  box-shadow: inset 3px 0 var(--admin-accent);
+  color: var(--admin-shell-text);
+
+  i-tabler { color: var(--admin-accent-light); }
+}
+
+.contextual :is(a, button):focus-visible,
+.barra-contextual button:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: -2px;
+}
+
+.acoes-barra { display: flex; align-items: center; flex: none; gap: 4px; }
+.identificacao { min-width: 0; }
+.identificacao .controle { flex: none; }
+.empresa-barra { min-width: 0; line-height: 1.25; }
+.empresa-barra strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-contextual .conta { gap: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .estrutura.mat-drawer-transition :is(.lateral, mat-sidenav-content) {
+    transition-duration: 1ms;
+  }
+}

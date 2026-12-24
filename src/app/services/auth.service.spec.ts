@@ -1,3 +1,4 @@
+import { of, throwError } from "rxjs";
 import { AuthService } from './auth.service';
 
 describe('AuthService acesso modular', () => {
@@ -35,7 +36,8 @@ describe('AuthService acesso modular', () => {
       tokenStorage as any,
       jasmine.createSpyObj('Router', ['navigateByUrl']),
       billingState as any,
-      featureFlagService as any
+      featureFlagService as any,
+      {} as any
     );
 
     (auth as any).jwtPayload = {
@@ -87,5 +89,76 @@ describe('AuthService acesso modular', () => {
     const auth = createAuth({ roles: ['ROLE_OWNER'], modulos: ['CALCULADORA_MATERIAIS'] });
 
     expect(auth.podeAcessarFuncionalidade('CALCULADORA_MATERIAIS', 'CONFIG_CALCULADORAS')).toBeFalse();
+  });
+});
+
+describe('AuthService identidade individual', () => {
+  const conta = {
+    id: 42, nome: 'Operadora de teste', email: 'operadora@example.test', ativo: true,
+    trocaObrigatoria: true, criadaEm: '', atualizadaEm: '', ultimoLoginEm: null, senhaAlteradaEm: '',
+  };
+  const fixtureToken = () => 'e30.' + btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 60 })) + '.fixture';
+
+  function montar() {
+    let token: string | null = null;
+    const estado = jasmine.createSpyObj('AuthTokenStorageService', [
+      'getToken', 'getAccessToken', 'getRefreshToken', 'salvarTokens', 'limparTokens',
+      'usarLocalStorage', 'usarSessionStorage',
+    ]);
+    estado.getToken.and.callFake(() => token);
+    estado.getAccessToken.and.callFake(() => token);
+    estado.salvarTokens.and.callFake((valor: string) => token = valor);
+    estado.limparTokens.and.callFake(() => token = null);
+    const rota = jasmine.createSpyObj('Router', ['navigateByUrl']);
+    const toasts = jasmine.createSpyObj('ToastrService', ['success', 'error']);
+    const api = jasmine.createSpyObj('AuthApiService', ['login', 'me', 'trocarSenha', 'logout']);
+    const servico = new AuthService(api, estado, rota, {} as any, {} as any, toasts);
+    api.login.and.returnValue(of({ accessToken: fixtureToken(), conta }));
+    api.me.and.returnValue(of(conta));
+    return { servico, api, rota, estado, toasts };
+  }
+
+  it('usa o e-mail e envia conta temporária diretamente à troca de senha', () => {
+    const { servico, api, rota } = montar();
+    servico.login(conta.email, 'fixture-inicial', false, '/empresas').subscribe();
+    expect(api.login).toHaveBeenCalledWith(conta.email, 'fixture-inicial');
+    expect(rota.navigateByUrl).toHaveBeenCalledOnceWith('/alterar-senha?continuar=%2Fempresas');
+    expect(servico.getUsuarioNome()).toBe(conta.nome);
+    expect(servico.getJwtId()).toBe(conta.id);
+  });
+
+  it('resolve deep link de sessão plena e atualiza a identidade pelo servidor', () => {
+    const { servico, api, rota } = montar();
+    api.login.and.returnValue(of({ accessToken: fixtureToken(), conta: { ...conta, trocaObrigatoria: false } }));
+    servico.login(conta.email, 'fixture', false, '/administradores').subscribe();
+    expect(rota.navigateByUrl).toHaveBeenCalledOnceWith('/administradores');
+    api.me.and.returnValue(of({ ...conta, nome: 'Nome atualizado' }));
+    servico.carregarConta().subscribe();
+    expect(servico.getUsuarioNome()).toBe('Nome atualizado');
+  });
+
+  it('limpa a sessão após confirmar logout no servidor e preserva-a em falha de rede', () => {
+    const { servico, api, toasts } = montar();
+    servico.login(conta.email, 'fixture').subscribe();
+    api.logout.and.returnValue(throwError(() => ({ status: 0 })));
+    servico.logout();
+    expect(servico.getToken()).not.toBeNull();
+    expect(toasts.error).toHaveBeenCalled();
+    api.logout.and.returnValue(of(undefined));
+    servico.logout();
+    expect(servico.getToken()).toBeNull();
+    expect(servico.getUsuarioNome()).toBeNull();
+  });
+
+  it('revoga a sessão local após alterar senha e não consulta API com token expirado', () => {
+    const { servico, api, rota, estado } = montar();
+    servico.login(conta.email, 'fixture').subscribe();
+    api.trocarSenha.and.returnValue(of(undefined));
+    servico.trocarSenha('fixture', 'fixture nova senha').subscribe();
+    expect(servico.getToken()).toBeNull();
+    expect(rota.navigateByUrl).toHaveBeenCalledWith('/login');
+    estado.salvarTokens('e30.' + btoa(JSON.stringify({ exp: 1 })) + '.fixture');
+    servico.carregarConta().subscribe(contaAtual => expect(contaAtual).toBeNull());
+    expect(api.me).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,12 @@ Painel de administração global do ecossistema ClickManager. É uma aplicação
 Angular independente do ERP dos clientes e consome as rotas administrativas do
 `clickmanager-backend`.
 
+## Desenvolvimento no Admin
+
+O [AGENTS.md](AGENTS.md) reúne as instruções permanentes do repositório e aponta para os padrões vigentes de arquitetura, design, componentes e validação. Os [relatórios de recortes](docs/admin-v2) registram a evolução e as evidências.
+
+Tarefas de interface seguem a [skill oficial do Admin](.agents/skills/clickmanager-admin-design/SKILL.md). Ao iniciar pela pasta pai, leia o AGENTS.md do Admin e abra a skill pelo link se necessário. [Registro da consolidação](docs/admin-v2/admin-skill-oficial.md)
+
 ## Documentação do ecossistema
 
 A documentação geral da arquitetura, infraestrutura, ambiente local e operação
@@ -13,7 +19,7 @@ https://github.com/Code2YouLabs/clickmanager-docs
 
 ## Requisitos
 
-- Node.js 22.22.3 ou superior;
+- Node.js em uma versão aceita por `engines` no [package.json](package.json);
 - npm;
 - backend disponível em `http://localhost:8080` para uso local;
 - Docker, somente para execução em container.
@@ -21,12 +27,14 @@ https://github.com/Code2YouLabs/clickmanager-docs
 ## Subir localmente
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
 Acesse `http://localhost:4300`. Em desenvolvimento, a API é chamada em
 `http://localhost:8080`; em produção, as URLs são relativas ao mesmo domínio.
+
+A instalação dos pacotes privados segue o [procedimento de GitHub Packages](docs/standards/validacao.md).
 
 ## Testar e gerar o build
 

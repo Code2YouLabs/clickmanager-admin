@@ -1,0 +1,63 @@
+<section class="admin-contas">
+  <header class="admin-contas__titulo">
+    <h1>Administradores</h1>
+    <button mat-flat-button color="primary" type="button" (click)="abrir({tipo: 'novo'})">Novo administrador</button>
+  </header>
+  <mat-card class="cardWithShadow">
+    <mat-card-content>
+      <form class="admin-contas__filtros" (ngSubmit)="pesquisar()">
+        <mat-form-field appearance="outline">
+          <mat-label>Nome ou e-mail</mat-label>
+          <input matInput name="busca" [(ngModel)]="busca" maxlength="254">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Situação</mat-label>
+          <mat-select name="ativo" [(ngModel)]="ativo" (selectionChange)="pesquisar()">
+            <mat-option value="">Todas</mat-option>
+            <mat-option value="true">Ativos</mat-option>
+            <mat-option value="false">Desativados</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <button mat-stroked-button type="submit">Buscar</button>
+      </form>
+      @if (carregando) {
+        <mat-progress-bar mode="indeterminate" aria-label="Carregando administradores" />
+      } @else if (erro) {
+        <p role="alert">{{ erro }}</p>
+        <button mat-stroked-button type="button" (click)="pesquisar()">Tentar novamente</button>
+      } @else if (resultado; as dados) {
+        @if (dados.itens.length === 0) {
+          <p role="status">Nenhum administrador encontrado.</p>
+        } @else {
+          <div class="admin-contas__tabela">
+            <table aria-label="Administradores">
+              <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Situação</th><th scope="col">Último login</th><th scope="col">Ações</th></tr></thead>
+              <tbody>
+                @for (conta of dados.itens; track conta.id) {
+                  <tr>
+                    <th scope="row">{{ conta.nome }}</th>
+                    <td>{{ conta.email }}</td>
+                    <td class="admin-contas__situacao">{{ conta.ativo ? 'Ativo' : 'Desativado' }}</td>
+                    <td class="admin-contas__ultimo-login">{{ conta.ultimoLoginEm ? (conta.ultimoLoginEm | date:'dd/MM/yyyy HH:mm') : 'Sem acesso' }}</td>
+                    <td>
+                      <button mat-button type="button" [matMenuTriggerFor]="acoes" [attr.aria-label]="'Ações de ' + conta.nome">Ações</button>
+                      <mat-menu #acoes="matMenu">
+                        <button mat-menu-item (click)="abrir({tipo: 'editar', conta})">Editar</button>
+                        @if (!isMinhaConta(conta)) {
+                          <button mat-menu-item (click)="abrir({tipo: 'situacao', conta})">{{ conta.ativo ? 'Desativar' : 'Ativar' }}</button>
+                          <button mat-menu-item (click)="abrir({tipo: 'senha', conta})">Redefinir senha</button>
+                        }
+                      </mat-menu>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <mat-paginator aria-label="Paginação de administradores" [length]="dados.total" [pageIndex]="pagina" [pageSize]="tamanho"
+          [pageSizeOptions]="[10, 20, 50]" (page)="paginar($event)" />
+      }
+    </mat-card-content>
+  </mat-card>
+</section>

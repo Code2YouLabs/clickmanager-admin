@@ -1,8 +1,9 @@
 <div class="demo-funnel-shell">
+  @if (v2) { <app-v2-cabecalho-pagina contexto="Ferramentas" titulo="Funil SmartCalc" /> }
   <section class="hero-card">
     <div class="hero-copy">
-      <span class="eyebrow">Analytics da demo</span>
-      <h1>Funil SmartCalc</h1>
+      @if (!v2) {       <span class="eyebrow">Analytics da demo</span> }
+      @if (!v2) {       <h1>Funil SmartCalc</h1> }
       <p>
         Leitura executiva da jornada da demo pública, com foco em cálculo, geração de pedido,
         intenção comercial e pontos reais de abandono.

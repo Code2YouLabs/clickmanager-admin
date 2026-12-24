@@ -1,0 +1,153 @@
+@let resultado = contexto.detalhe();
+@if (resultado.estado === 'pronto') {
+  @let empresa = resultado.dados;
+  @let dimensoes = empresa.dimensoes;
+  @if (!cadastral) {
+    <section class="faixa-indicadores" aria-label="Indicadores da empresa">
+      <app-v2-indicadores [itens]="indicadores()" />
+    </section>
+  }
+  @if (!cadastral) {
+    <app-v2-secao titulo="Gestão e suporte">
+      @let gestao = resumoGestao();
+      @if (gestao?.estado === 'pronto') {
+        <dl>
+          <div><dt>Chamados em aberto</dt><dd><a routerLink="../chamados" queryParamsHandling="merge"
+            [queryParams]="{ gestao_chamados_status: 'ABERTO', gestao_chamados_pagina: null, gestao_chamados_id: null }">{{ gestao.dados.chamadosAbertos }}</a></dd></div>
+          <div><dt>Último acompanhamento</dt><dd>
+            @if (gestao.dados.ultimoAcompanhamento; as ultimo) {
+              <a routerLink="../atividades" queryParamsHandling="merge"
+                [queryParams]="{ gestao_atividades_tipo: 'ACOMPANHAMENTO', gestao_atividades_pagina: null }">{{ ultimo.titulo }}</a>
+              · {{ ultimo.ocorreuEm | date:'dd/MM/yyyy' }}
+            } @else { Sem acompanhamento registrado }
+          </dd></div>
+          <div><dt>Equipe</dt><dd><a routerLink="../usuarios" queryParamsHandling="preserve">Consultar usuários</a></dd></div>
+        </dl>
+      } @else {
+        <app-v2-estado [titulo]="gestao?.estado === 'erro' ? 'Resumo de gestão indisponível' : 'Carregando gestão e suporte…'"
+          [erro]="gestao?.estado === 'erro'" />
+      }
+    </app-v2-secao>
+  }
+  <div class="secoes">
+    @if (cadastral) {
+      <app-v2-secao titulo="Identificação">
+        <dl>
+          <div><dt>Nome cadastral</dt><dd>{{ empresa.nome }}</dd></div>
+          <div><dt>Identificador</dt><dd>#{{ empresa.id }}</dd></div>
+          <div><dt>CNPJ</dt><dd>{{ cnpj(empresa.cnpj) }}</dd></div>
+          <div><dt>Tipo cadastral</dt><dd>{{ rotulo(tipos, dimensoes?.tipoEmpresa, 'Não informado') }}</dd></div>
+          <div><dt>Situação cadastral</dt><dd>{{ rotulo(cadastro, dimensoes?.situacaoCadastral, 'Não determinada') }}</dd></div>
+          <div><dt>Data de cadastro</dt><dd>{{ (empresa.dataCriacao | date:'dd/MM/yyyy') || 'Não informada' }}</dd></div>
+        </dl>
+      </app-v2-secao>
+      <app-v2-secao titulo="Contato e responsável">
+        <dl>
+          <div><dt>E-mail da empresa</dt><dd class="valor-longo">{{ empresa.email || 'Não informado' }}</dd></div>
+          <div><dt>Telefone da empresa</dt><dd>{{ telefone(empresa.telefone) }}</dd></div>
+          <div><dt>Responsável</dt><dd>{{ empresa.responsavelNome || 'Não informado' }}</dd></div>
+          <div><dt>E-mail do responsável</dt><dd class="valor-longo">{{ empresa.responsavelEmail || 'Não informado' }}</dd></div>
+          <div><dt>Telefone do responsável</dt><dd>{{ telefone(empresa.responsavelTelefone) }}</dd></div>
+        </dl>
+      </app-v2-secao>
+      <app-v2-secao class="ampla" titulo="Endereço">
+        @if (empresa.endereco; as endereco) {
+          <dl>
+            <div><dt>Logradouro</dt><dd>{{ endereco.logradouro || 'Não informado' }}</dd></div>
+            <div><dt>Número</dt><dd>{{ endereco.numero || 'Não informado' }}</dd></div>
+            @if (endereco.complemento) { <div><dt>Complemento</dt><dd>{{ endereco.complemento }}</dd></div> }
+            <div><dt>Bairro</dt><dd>{{ endereco.bairro || 'Não informado' }}</dd></div>
+            <div><dt>Cidade</dt><dd>{{ endereco.cidade || empresa.cidade || 'Não informada' }}</dd></div>
+            <div><dt>UF</dt><dd>{{ endereco.estado || 'Não informada' }}</dd></div>
+            <div><dt>CEP</dt><dd>{{ endereco.cep || 'Não informado' }}</dd></div>
+          </dl>
+        } @else {
+          <p>{{ empresa.cidade ? 'Cidade: ' + empresa.cidade : 'Endereço não informado.' }}</p>
+        }
+      </app-v2-secao>
+    } @else {
+      <app-v2-secao titulo="Assinatura legada">
+        @if (dimensoes?.assinatura; as assinatura) {
+          <dl>
+            <div><dt>Estado gravado</dt><dd>{{ rotulo(assinaturas, assinatura.status) }}</dd></div>
+            <div><dt>Preço de tabela</dt><dd>{{ preco(assinatura.precoTabelaCentavos, assinatura.moeda) }}</dd></div>
+            <div><dt>Periodicidade</dt><dd>{{ rotulo(periodos, assinatura.periodicidade, assinatura.periodicidade || 'Não informada') }}</dd></div>
+            <div><dt>Início</dt><dd>{{ (assinatura.inicio | date:'dd/MM/yyyy') || 'Não informado' }}</dd></div>
+            @if (assinatura.fim && assinatura.fim === assinatura.trialFim) {
+              <div><dt>Fim do contrato e do trial</dt><dd>{{ assinatura.fim | date:'dd/MM/yyyy' }}</dd></div>
+            } @else {
+              <div><dt>Fim do contrato</dt><dd>{{ (assinatura.fim | date:'dd/MM/yyyy') || 'Não informado' }}</dd></div>
+              @if (assinatura.trialFim) { <div><dt>Fim do trial</dt><dd>{{ assinatura.trialFim | date:'dd/MM/yyyy' }}</dd></div> }
+            }
+            @if (assinatura.proximaCobranca) { <div><dt>Próxima cobrança</dt><dd>{{ assinatura.proximaCobranca | date:'dd/MM/yyyy' }}</dd></div> }
+          </dl>
+        } @else { <p>{{ dimensoes ? 'Sem assinatura cadastrada.' : 'Assinatura não determinada.' }}</p> }
+        <p class="nota">Situação financeira: não determinada.</p>
+      </app-v2-secao>
+      <app-v2-secao titulo="Núcleo comercial">
+        @let consulta = resumoComercial();
+        @if (consulta?.estado === 'pronto') {
+          <dl>
+            @let acesso = consulta.dados.acesso.decisao.estado;
+            <div><dt>Acesso atual</dt><dd><app-v2-badge [texto]="estadosAcesso[acesso] ?? 'Indeterminado'"
+              [tom]="acesso === 'REGULAR' ? 'positivo' : acesso === 'TOLERANCIA' || acesso === 'BLOQUEADO' ? 'atencao' : 'neutro'" /></dd></div>
+            <div><dt>Experimentação</dt><dd>{{ consulta.dados.experimentacao ? 'Válida até ' + ultimoDiaTrial(consulta.dados.experimentacao.fimExclusivo) : 'Sem registro' }}</dd></div>
+            <div><dt>Origens da cobertura</dt><dd>
+              @for (origem of consulta.dados.acesso.decisao.origens; track origem) {
+                {{ origens[origem] || origem }}{{ $last ? '' : ', ' }}
+              } @empty { Sem cobertura no núcleo }
+            </dd></div>
+            @if (consulta.dados.acesso.decisao.ultimoDiaRegular; as fim) {
+              <div><dt>Último dia regular</dt><dd>{{ dataCivil(fim) }}</dd></div>
+            }
+            @if (consulta.dados.ultimaContratacao; as contrato) {
+              <div><dt>Última contratação</dt><dd>{{ contrato.compra?.oferta?.nome || origens[contrato.origem] || contrato.origem }}
+                · {{ fasesCompra[contrato.fase] || contrato.fase }}</dd></div>
+            }
+            <div><dt>Última compra registrada</dt><dd>{{ consulta.dados.ultimaCompra ? (estadosFinanceiros[consulta.dados.ultimaCompra.estado] || consulta.dados.ultimaCompra.estado) : 'Sem registro no núcleo' }}</dd></div>
+            @if (!consulta.dados.jornadaHabilitada) {
+              <div><dt>Fase de ativação</dt><dd>Jornada comercial desativada</dd></div>
+            }
+            @if (consulta.dados.requerConciliacao && !consulta.dados.acesso.possuiLegadoNaoConciliado) {
+              <div><dt>Conciliação</dt><dd><app-v2-badge texto="Compra em conciliação" tom="atencao" /></dd></div>
+            }
+            @if (consulta.dados.acesso.possuiLegadoNaoConciliado) {
+              <div><dt>Proveniência</dt><dd><app-v2-badge texto="Legado pendente de conciliação" tom="atencao" /></dd></div>
+            }
+          </dl>
+        } @else {
+          <p>{{ consulta?.estado === 'erro' ? 'Diagnóstico comercial indisponível.' : 'Carregando diagnóstico comercial…' }}</p>
+        }
+        <nav class="atalhos-comerciais" aria-label="Consultas comerciais">
+          <a class="atalho-secao" routerLink="../acesso" queryParamsHandling="preserve">Acesso e concessões</a>
+          <a class="atalho-secao" routerLink="../contratacoes" queryParamsHandling="preserve">Contratações</a>
+          <a class="atalho-secao" routerLink="../pagamentos" queryParamsHandling="preserve">Pagamentos</a>
+          <a class="atalho-secao" routerLink="../beneficios" queryParamsHandling="preserve">Benefícios</a>
+        </nav>
+      </app-v2-secao>
+      <app-v2-secao titulo="Adoção e configuração">
+        @if (dimensoes?.configuracao; as configuracao) {
+          <app-v2-progresso [percentual]="configuracao.percentual"
+            [concluidos]="configuracao.criteriosConcluidos" [aplicaveis]="configuracao.criteriosAplicaveis" />
+        } @else {
+          <p class="nota">Configuração {{ dimensoes?.tipoEmpresa === 'DEPOSITO' ? 'não aplicável.' : 'não determinada.' }}</p>
+        }
+        <dl>
+          <div><dt>Onboarding</dt><dd><app-v2-badge [texto]="rotulo(onboarding, dimensoes?.situacaoOnboarding)"
+            [tom]="dimensoes?.situacaoOnboarding === 'CONCLUIDO' ? 'positivo' : 'neutro'" /></dd></div>
+          <div><dt>Ativação</dt><dd><app-v2-badge [texto]="rotulo(ativacao, dimensoes?.situacaoAtivacao, 'Não determinada')"
+            [tom]="dimensoes?.situacaoAtivacao === 'ATIVADA' ? 'positivo' : dimensoes?.situacaoAtivacao === 'PENDENTE' ? 'atencao' : 'neutro'" /></dd></div>
+        </dl>
+        <a class="atalho-secao" routerLink="../adocao" queryParamsHandling="preserve">Ver adoção</a>
+      </app-v2-secao>
+      <app-v2-secao class="ampla" titulo="Contato">
+        <dl>
+          <div><dt>Responsável</dt><dd>{{ empresa.responsavelNome || 'Não informado' }}</dd></div>
+          <div><dt>E-mail do responsável</dt><dd class="valor-longo">{{ empresa.responsavelEmail || 'Não informado' }}</dd></div>
+          <div><dt>Telefone do responsável</dt><dd>{{ telefone(empresa.responsavelTelefone) }}</dd></div>
+        </dl>
+        <a class="atalho-secao" routerLink="../dados" queryParamsHandling="preserve">Ver dados cadastrais</a>
+      </app-v2-secao>
+    }
+  </div>
+}

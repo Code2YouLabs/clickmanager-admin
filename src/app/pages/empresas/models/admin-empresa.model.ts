@@ -13,7 +13,11 @@ export interface AdminEmpresaResumo {
   responsavelNome: string | null;
   responsavelEmail: string | null;
   responsavelTelefone: string | null;
-  mrr: number;
+  dimensoes?: {
+    tipoEmpresa: 'GRAFICA' | 'DEPOSITO' | null;
+    situacaoOnboarding: 'CONCLUIDO' | 'IGNORADO' | 'EM_ANDAMENTO' | 'NAO_APLICAVEL' | 'NAO_DETERMINADO';
+    assinatura: { plano: string | null; precoTabelaCentavos: number | null; moeda: string | null } | null;
+  };
 }
 
 export interface AdminListaEmpresasResponse {

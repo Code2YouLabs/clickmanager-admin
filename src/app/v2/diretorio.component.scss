@@ -1,0 +1,12 @@
+:host { display: grid; gap: 16px; min-width: 0; }
+
+.grupos-comerciais { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; }
+.filtro-aplicado { flex-basis: 100%; }
+.filtro-aplicado button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; max-width: 100%;
+  padding: 4px 9px; border: 1px solid var(--admin-border); border-radius: 6px;
+  background: var(--admin-background); color: var(--admin-link); font-size: .82rem; text-align: start;
+}
+.filtro-aplicado button:hover { text-decoration: underline; }
+.filtro-aplicado i-tabler { flex: none; width: 14px; height: 14px; }
+@media (max-width: 760px) { .filtro-aplicado button { min-height: 44px; } }

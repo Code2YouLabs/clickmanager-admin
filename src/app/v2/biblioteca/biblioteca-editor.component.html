@@ -1,0 +1,99 @@
+<app-v2-cabecalho-pagina [titulo]="edicao ? 'Editar modelo' : 'Cadastrar modelo'">
+  <a cabecalho-caminho routerLink="/v2/biblioteca" queryParamsHandling="preserve">Plataforma / Biblioteca</a>
+</app-v2-cabecalho-pagina>
+@let resultado = estado();
+@if (resultado.estado === 'carregando') {
+  <app-v2-estado titulo="Carregando modelo…" />
+} @else if (resultado.estado === 'ausente' || resultado.estado === 'erro') {
+  <app-v2-estado titulo="Modelo indisponível" [erro]="true" [repetir]="resultado.estado === 'erro'" (tentativa)="recarregar()" />
+} @else if (resultado.estado === 'pronto' && !resultado.dados.editavel) {
+  <app-v2-estado titulo="Modelo indisponível para edição" [descricao]="resultado.dados.motivoEdicaoIndisponivel ?? ''" />
+} @else {
+  <mat-stepper class="v2-formulario-pagina" [orientation]="orientacao()" #passos>
+    <ng-template matStepperIcon="edit"><i-tabler name="pencil" aria-hidden="true" /></ng-template>
+    <ng-template matStepperIcon="done"><i-tabler name="check" aria-hidden="true" /></ng-template>
+    <mat-step label="Identificação">
+      <div class="biblioteca-etapa">
+        <app-v2-secao titulo="Dados do modelo">
+          <div class="biblioteca-editor">
+            <label class="v2-painel-campo">Tipo
+              <select [(ngModel)]="tipo" [disabled]="edicao">
+                <option value="PRODUTO">Produto</option><option value="SERVICO">Serviço</option>
+              </select>
+            </label>
+            <label class="v2-painel-campo">Segmento<input value="Gráfica" readonly></label>
+            <label class="v2-painel-campo">Nome<input [(ngModel)]="nome" maxlength="180" required></label>
+            <label class="v2-painel-campo">Código<input [(ngModel)]="codigo" maxlength="120" [readonly]="edicao" required></label>
+            <label class="v2-painel-campo biblioteca-linha">Descrição<textarea [(ngModel)]="descricao" maxlength="1000" rows="2"></textarea></label>
+          </div>
+          <app-biblioteca-campos [dados]="identificacao" [campos]="categoria" />
+          <app-biblioteca-campos [dados]="identificacao" [campos]="tipo === 'PRODUTO' ? identificacaoProduto : identificacaoServico" />
+        </app-v2-secao>
+        <div class="biblioteca-rodape">
+          <a mat-button routerLink="/v2/biblioteca" queryParamsHandling="preserve">Cancelar</a>
+          <button mat-flat-button type="button" matStepperNext>Continuar</button>
+        </div>
+      </div>
+    </mat-step>
+    @if (tipo === 'PRODUTO') {
+      <mat-step label="Configuração técnica">
+        <div class="biblioteca-etapa">
+          <app-v2-secao titulo="Material, formato e componentes">
+            <app-biblioteca-campos [dados]="grafica" [campos]="tecnica" />
+          </app-v2-secao>
+          <app-v2-secao titulo="Parâmetros e dependências">
+            <app-biblioteca-campos [dados]="grafica" [campos]="dependencias" />
+          </app-v2-secao>
+          <div class="biblioteca-rodape">
+            <button mat-button type="button" matStepperPrevious>Voltar</button>
+            <button mat-flat-button type="button" matStepperNext>Continuar</button>
+          </div>
+        </div>
+      </mat-step>
+    }
+    <mat-step label="Precificação">
+      <div class="biblioteca-etapa">
+        <app-v2-secao titulo="Preços de referência">
+          <app-biblioteca-campos [dados]="precos" [campos]="tipo === 'PRODUTO' ? precosProduto : precosServico" />
+        </app-v2-secao>
+        <div class="biblioteca-rodape">
+          <button mat-button type="button" matStepperPrevious>Voltar</button>
+          <button mat-flat-button type="button" matStepperNext>Continuar</button>
+        </div>
+      </div>
+    </mat-step>
+    <mat-step label="Revisão">
+      <div class="biblioteca-etapa">
+        <app-v2-secao titulo="Revisar modelo">
+          <dl class="biblioteca-dados">
+            <div><dt>Nome</dt><dd>{{ nome || 'Não informado' }}</dd></div>
+            <div><dt>Código</dt><dd>{{ codigo || 'Não informado' }}</dd></div>
+            <div><dt>Tipo</dt><dd>{{ tipos[tipo] }}</dd></div>
+            <div><dt>Segmento</dt><dd>Gráfica</dd></div>
+            @if (descricao) { <div class="biblioteca-linha"><dt>Descrição</dt><dd>{{ descricao }}</dd></div> }
+          </dl>
+          <app-biblioteca-campos [dados]="identificacao" [campos]="categoria" [leitura]="true" />
+          <app-biblioteca-campos [dados]="identificacao" [campos]="tipo === 'PRODUTO' ? identificacaoProduto : identificacaoServico" [leitura]="true" />
+          @if (tipo === 'PRODUTO') {
+            <app-biblioteca-campos [dados]="grafica" [campos]="tecnica" [leitura]="true" />
+            <app-biblioteca-campos [dados]="grafica" [campos]="dependencias" [leitura]="true" />
+          }
+          <app-biblioteca-campos [dados]="precos" [campos]="tipo === 'PRODUTO' ? precosProduto : precosServico" [leitura]="true" />
+          @if (edicao) {
+            <p class="texto-v2">A edição vale para futuras materializações. Os itens já importados permanecem com a configuração da empresa.</p>
+          }
+          @if (erro()) { <p role="alert">{{ erro() }}</p> }
+          @if (conflito()) {
+            <button mat-stroked-button type="button" (click)="recarregar()">Descartar edição e recarregar modelo</button>
+          }
+        </app-v2-secao>
+        <div class="biblioteca-rodape">
+          <button mat-button type="button" matStepperPrevious [disabled]="salvando()">Voltar</button>
+          <button mat-flat-button type="button" (click)="salvar()" [disabled]="salvando() || conflito()">
+            {{ salvando() ? 'Salvando…' : edicao ? 'Salvar alterações' : 'Salvar e publicar' }}
+          </button>
+        </div>
+      </div>
+    </mat-step>
+  </mat-stepper>
+}

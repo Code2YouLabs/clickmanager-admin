@@ -1,0 +1,157 @@
+@let consulta = resposta();
+@let painel = dados();
+<app-v2-cabecalho-pagina titulo="Visão comercial" contexto="Comercial">
+  <app-v2-periodo cabecalho-ferramenta [intervalo]="periodo().intervalo" [opcao]="periodo().opcao" [hoje]="hoje"
+    [limiteDias]="limiteDias" (alterar)="selecionar($event)" />
+  <app-v2-acao-cabecalho cabecalho-acao texto="Atualizar indicadores"
+    [desabilitada]="consulta?.estado === 'carregando'" (acionar)="recarregar()">
+    <i-tabler name="refresh" aria-hidden="true" />
+  </app-v2-acao-cabecalho>
+</app-v2-cabecalho-pagina>
+
+@if (painel) {
+  <app-v2-secao titulo="Carteira de clientes">
+    <p class="nota">Posição atual em {{ dataCivil(painel.referencia) }} · Cadastros ativos</p>
+    <app-v2-indicadores class="destaque" [itens]="principais()" />
+    <app-v2-indicadores class="compacto" [itens]="outrosIndicadoresCarteira()" />
+  </app-v2-secao>
+
+  <div class="analise">
+    <app-v2-secao titulo="Pendências comerciais">
+      @if (pendencias().length) {
+        <mat-nav-list aria-label="Empresas que precisam de acompanhamento">
+          @for (item of pendencias(); track item.label) {
+            <ng-container [ngTemplateOutlet]="linhaGrupo" [ngTemplateOutletContext]="{ $implicit: item, tom: 'atencao' }" />
+          }
+        </mat-nav-list>
+      } @else {
+        <app-v2-estado titulo="Nenhuma pendência comercial identificada." />
+      }
+      <mat-expansion-panel class="mat-elevation-z0 detalhe">
+        <mat-expansion-panel-header><mat-panel-title>Detalhes de acesso e conciliação</mat-panel-title></mat-expansion-panel-header>
+        <ng-template matExpansionPanelContent>
+          <mat-nav-list aria-label="Detalhes da tolerância">
+            @for (grupo of detalhesTolerancia; track grupo) {
+              <ng-container [ngTemplateOutlet]="linhaGrupo" [ngTemplateOutletContext]="{ $implicit: indicador(grupo) }" />
+            }
+          </mat-nav-list>
+          <p class="nota">Os casos do legado já estão incluídos nas pendências de conciliação.</p>
+          <mat-nav-list aria-label="Detalhe da conciliação">
+            <ng-container [ngTemplateOutlet]="linhaGrupo"
+              [ngTemplateOutletContext]="{ $implicit: indicador('LEGADO_NAO_CONCILIADO') }" />
+          </mat-nav-list>
+        </ng-template>
+      </mat-expansion-panel>
+      <a mat-button routerLink="/v2/comercial/ocorrencias"
+        [queryParams]="{ desde: painel.desde, ateExclusivo: painel.ateExclusivo, periodo: periodo().opcao }">
+        Consultar ocorrências financeiras
+      </a>
+      <section class="bloco diagnostico" aria-labelledby="comercial-diagnostico">
+        <h3 id="comercial-diagnostico">Diagnóstico comercial</h3>
+        <mat-nav-list aria-label="Cobertura comercial">
+          <ng-container [ngTemplateOutlet]="linhaGrupo" [ngTemplateOutletContext]="{ $implicit: indicador('BLOQUEADO') }" />
+        </mat-nav-list>
+        <p class="nota">A cobertura comercial e o acesso operacional ao ERP seguem regras próprias.</p>
+      </section>
+    </app-v2-secao>
+
+    <app-v2-secao titulo="Desempenho comercial">
+      <p class="nota">Resultados do período selecionado</p>
+      <app-v2-indicadores [itens]="projetar(movimentos, painel.movimentos)" />
+
+      <section class="bloco" aria-labelledby="comercial-conversao">
+        <h3 id="comercial-conversao">Conversão de trials</h3>
+        @if (resumoConversao(); as coorte) {
+          <p class="nota">Empresas que iniciaram trial em {{ mes(coorte.mes) }} · Janela de {{ painel.horizonteDias }} dias</p>
+          <app-v2-indicadores [itens]="indicadoresConversao(coorte)" />
+          @if (ultimasConversoes().length > 1) {
+            <p class="nota">Conversão paga por mês de início do trial</p>
+            <apx-chart aria-hidden="true" [series]="seriesConversao()" [chart]="graficoConversao"
+              [xaxis]="eixoConversao()" [yaxis]="escalaConversao" [grid]="gradeConversao"
+              [colors]="['var(--admin-primary)']" [stroke]="{ curve: 'straight', width: 2 }"
+              [tooltip]="{ enabled: false }" />
+          }
+        } @else {
+          <app-v2-estado titulo="Ainda não há dados suficientes para calcular a conversão." />
+        }
+        @if (painel.coortes.length) {
+          <mat-expansion-panel class="mat-elevation-z0 detalhe">
+            <mat-expansion-panel-header><mat-panel-title>Conversão por mês de início</mat-panel-title></mat-expansion-panel-header>
+            <ng-template matExpansionPanelContent>
+              <p class="nota">A taxa considera os trials com {{ painel.horizonteDias }} dias completos de observação.</p>
+              <app-v2-lista rotulo="Coortes mensais de experimentação" [colunas]="colunasCoorte"
+                [linhas]="coortes(painel.coortes)" [celula]="coorteCelula" [navegavel]="false" />
+            </ng-template>
+          </mat-expansion-panel>
+        }
+      </section>
+
+      <section class="bloco" aria-labelledby="comercial-financeiro">
+        <h3 id="comercial-financeiro">Financeiro</h3>
+        @if (painel.financeiro.length) {
+          <app-v2-lista rotulo="Valores financeiros por moeda" [colunas]="colunasFinanceiro"
+            [linhas]="financeiro(painel.financeiro)" [celula]="financeiroCelula" [navegavel]="false" />
+        } @else {
+          <app-v2-estado titulo="Nenhuma movimentação financeira registrada." />
+        }
+        <mat-expansion-panel class="mat-elevation-z0 detalhe">
+          <mat-expansion-panel-header><mat-panel-title>Outros resultados do período</mat-panel-title></mat-expansion-panel-header>
+          <ng-template matExpansionPanelContent>
+            <app-v2-indicadores [itens]="projetar(adicionais, painel.movimentos)" />
+            @if (painel.financeiro.length) {
+              <app-v2-lista rotulo="Outros valores financeiros por moeda" [colunas]="colunasOutrosValores"
+                [linhas]="financeiro(painel.financeiro)" [celula]="financeiroCelula" [navegavel]="false" />
+            }
+          </ng-template>
+        </mat-expansion-panel>
+      </section>
+    </app-v2-secao>
+  </div>
+} @else if (consulta?.estado === 'erro') {
+  <app-v2-estado titulo="Indicadores comerciais indisponíveis"
+    [erro]="true" [repetir]="consulta?.status !== 401 && consulta?.status !== 403" (tentativa)="recarregar()" />
+} @else {
+  <app-v2-estado titulo="Carregando indicadores comerciais…" />
+}
+
+<ng-template #linhaGrupo let-item let-tom="tom">
+  <a mat-list-item [routerLink]="item.link" [queryParams]="item.parametros">
+    <span matListItemTitle>{{ item.label }}</span>
+    @if (item.detalhe) { <span matListItemLine>{{ item.detalhe }}</span> }
+    <app-v2-badge matListItemMeta [texto]="item.valor" [tom]="tom ?? 'neutro'" />
+  </a>
+</ng-template>
+
+<ng-template #coorteCelula let-linha let-coluna="coluna">
+  @switch (coluna) {
+    @case ('mes') { <strong>{{ mes(linha.mes) }}</strong> }
+    @case ('trials') {
+      <strong>{{ linha.trials | number }}</strong>
+      <small data-v2-detalhe>{{ linha.emExperimentacao | number }} em trial</small>
+      <small data-v2-detalhe>{{ linha.encerradasSemCompra | number }} encerrados sem compra</small>
+    }
+    @case ('pagas') {
+      <strong>{{ linha.pagas | number }}</strong>
+      <small data-v2-detalhe>{{ linha.pagasAposTrial | number }} após o fim regular</small>
+      <small data-v2-detalhe>
+        Mediana: @if (linha.medianaDiasAteCompra != null) { {{ linha.medianaDiasAteCompra | number }} dias } @else { — }
+      </small>
+    }
+    @case ('conversaoMadura') {
+      @if (taxaDisponivel(linha)) {
+        <strong>{{ linha.conversaoMadura | number }}%</strong>
+        <small data-v2-detalhe>{{ linha.pagasMaduras | number }} de {{ linha.trialsMaduros | number }} trials observados</small>
+      } @else { <small data-v2-detalhe>Taxa indisponível</small> }
+    }
+    @default { {{ valor(linha, coluna) | number }} }
+  }
+</ng-template>
+
+<ng-template #financeiroCelula let-linha let-coluna="coluna">
+  @if (coluna === 'moeda') { <strong>{{ linha.moeda }}</strong> }
+  @else {
+    @let montante = valor(linha, coluna);
+    @if (montante !== null) { {{ montante / 100 | currency:linha.moeda }} }
+    @else { <span data-v2-detalhe>Indisponível</span> }
+  }
+</ng-template>

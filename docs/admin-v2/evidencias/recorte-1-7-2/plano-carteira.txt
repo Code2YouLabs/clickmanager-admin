@@ -1,0 +1,497 @@
+Consulta 1
+Aggregate  (cost=299.84..299.85 rows=1 width=8) (actual time=0.140..0.144 rows=1 loops=1)
+  Buffers: shared hit=27
+  CTE relogio
+    ->  Result  (cost=0.00..0.01 rows=1 width=12) (actual time=0.000..0.000 rows=1 loops=1)
+  CTE universo
+    ->  Seq Scan on empresa  (cost=0.00..10.10 rows=10 width=9) (actual time=0.001..0.002 rows=3 loops=1)
+          Buffers: shared hit=1
+  CTE contratos
+    ->  Nested Loop  (cost=0.33..74.13 rows=7 width=155) (actual time=0.017..0.018 rows=1 loops=1)
+          Join Filter: (c_1.registrada_em <= r_4.instante)
+          Buffers: shared hit=2
+          ->  CTE Scan on relogio r_4  (cost=0.00..0.02 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=1)
+          ->  Hash Join  (cost=0.33..16.59 rows=22 width=154) (actual time=0.013..0.014 rows=1 loops=1)
+                Hash Cond: (c_1.empresa_id = u_4.id)
+                Buffers: shared hit=1
+                ->  Seq Scan on billing_contratacao c_1  (cost=0.00..14.40 rows=440 width=154) (actual time=0.003..0.003 rows=1 loops=1)
+                      Buffers: shared hit=1
+                ->  Hash  (cost=0.20..0.20 rows=10 width=8) (actual time=0.004..0.004 rows=3 loops=1)
+                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                      ->  CTE Scan on universo u_4  (cost=0.00..0.20 rows=10 width=8) (actual time=0.000..0.001 rows=3 loops=1)
+          SubPlan 3
+            ->  Index Scan using ix_billing_contratacao_empresa_vigencia on billing_contratacao s  (cost=0.15..8.18 rows=1 width=0) (actual time=0.002..0.002 rows=0 loops=1)
+                  Index Cond: ((empresa_id = c_1.empresa_id) AND (inicio >= c_1.fim_exclusivo) AND (inicio <= (c_1.fim_exclusivo + 30)))
+                  Filter: ((confirmada_em <= r_4.instante) AND ((origem)::text = 'PAGA'::text))
+                  Buffers: shared hit=1
+  ->  Nested Loop Semi Join  (cost=181.70..215.58 rows=5 width=0) (actual time=0.137..0.142 rows=1 loops=1)
+        Join Filter: (e.id = a.id)
+        Rows Removed by Join Filter: 2
+        Buffers: shared hit=27
+        ->  Seq Scan on empresa e  (cost=0.00..10.10 rows=10 width=16) (actual time=0.007..0.008 rows=3 loops=1)
+              Buffers: shared hit=1
+        ->  Materialize  (cost=181.70..204.74 rows=5 width=8) (actual time=0.043..0.044 rows=1 loops=3)
+              Buffers: shared hit=26
+              ->  Nested Loop  (cost=181.70..204.72 rows=5 width=8) (actual time=0.128..0.132 rows=1 loops=1)
+                    Buffers: shared hit=26
+                    ->  Merge Left Join  (cost=181.70..203.62 rows=5 width=74) (actual time=0.096..0.102 rows=3 loops=1)
+                          Merge Cond: (a.id = i.empresa_id)
+                          Buffers: shared hit=23
+                          ->  Merge Left Join  (cost=170.60..192.44 rows=5 width=66) (actual time=0.090..0.096 rows=3 loops=1)
+                                Merge Cond: (a.id = a_1.empresa_id)
+                                Buffers: shared hit=23
+                                ->  Merge Left Join  (cost=38.66..60.41 rows=5 width=58) (actual time=0.064..0.067 rows=3 loops=1)
+                                      Merge Cond: (a.id = contratos_2.empresa_id)
+                                      Buffers: shared hit=12
+                                      ->  Nested Loop Left Join  (cost=38.50..60.20 rows=5 width=53) (actual time=0.055..0.058 rows=3 loops=1)
+                                            Join Filter: (t.registrado_em <= r.instante)
+                                            Buffers: shared hit=9
+                                            ->  Merge Left Join  (cost=38.34..39.29 rows=5 width=33) (actual time=0.051..0.053 rows=3 loops=1)
+                                                  Merge Cond: (a.id = "*SELECT* 1".empresa_id)
+                                                  Buffers: shared hit=3
+                                                  ->  Sort  (cost=0.54..0.55 rows=5 width=28) (actual time=0.037..0.037 rows=3 loops=1)
+                                                        Sort Key: a.id
+                                                        Sort Method: quicksort  Memory: 25kB
+                                                        Buffers: shared hit=3
+                                                        ->  Hash Left Join  (cost=0.20..0.48 rows=5 width=28) (actual time=0.028..0.029 rows=3 loops=1)
+                                                              Hash Cond: (a.id = p.empresa_id)
+                                                              Buffers: shared hit=3
+                                                              ->  Nested Loop  (cost=0.00..0.27 rows=5 width=20) (actual time=0.004..0.004 rows=3 loops=1)
+                                                                    Buffers: shared hit=1
+                                                                    ->  CTE Scan on relogio r  (cost=0.00..0.02 rows=1 width=12) (actual time=0.001..0.001 rows=1 loops=1)
+                                                                    ->  CTE Scan on universo a  (cost=0.00..0.20 rows=5 width=8) (actual time=0.002..0.002 rows=3 loops=1)
+                                                                          Filter: ativa
+                                                                          Buffers: shared hit=1
+                                                              ->  Hash  (cost=0.18..0.18 rows=1 width=16) (actual time=0.020..0.020 rows=0 loops=1)
+                                                                    Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                                                                    Buffers: shared hit=2
+                                                                    ->  Subquery Scan on p  (cost=0.16..0.18 rows=1 width=16) (actual time=0.020..0.020 rows=0 loops=1)
+                                                                          Buffers: shared hit=2
+                                                                          ->  HashAggregate  (cost=0.16..0.17 rows=1 width=16) (actual time=0.020..0.020 rows=0 loops=1)
+                                                                                Group Key: contratos.empresa_id
+                                                                                Batches: 1  Memory Usage: 24kB
+                                                                                Buffers: shared hit=2
+                                                                                ->  CTE Scan on contratos  (cost=0.00..0.16 rows=1 width=16) (actual time=0.019..0.019 rows=0 loops=1)
+                                                                                      Filter: ((origem)::text = 'PAGA'::text)
+                                                                                      Rows Removed by Filter: 1
+                                                                                      Buffers: shared hit=2
+                                                  ->  GroupAggregate  (cost=37.81..38.54 rows=11 width=13) (actual time=0.013..0.014 rows=1 loops=1)
+                                                        Group Key: "*SELECT* 1".empresa_id
+                                                        ->  Sort  (cost=37.81..37.84 rows=11 width=85) (actual time=0.009..0.010 rows=1 loops=1)
+                                                              Sort Key: "*SELECT* 1".empresa_id
+                                                              Sort Method: quicksort  Memory: 25kB
+                                                              ->  Nested Loop  (cost=0.33..37.62 rows=11 width=85) (actual time=0.003..0.006 rows=1 loops=1)
+                                                                    ->  CTE Scan on relogio r_1  (cost=0.00..0.02 rows=1 width=4) (actual time=0.000..0.000 rows=1 loops=1)
+                                                                    ->  Append  (cost=0.33..37.49 rows=11 width=81) (actual time=0.003..0.005 rows=1 loops=1)
+                                                                          ->  Subquery Scan on "*SELECT* 1"  (cost=0.33..26.14 rows=3 width=52) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                ->  Nested Loop  (cost=0.33..26.11 rows=3 width=52) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                      Join Filter: (e_1.registrado_em <= r_2.instante)
+                                                                                      ->  CTE Scan on relogio r_2  (cost=0.00..0.02 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=1)
+                                                                                      ->  Hash Join  (cost=0.33..25.96 rows=10 width=28) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                            Hash Cond: (e_1.empresa_id = u.id)
+                                                                                            ->  Seq Scan on billing_experimentacao e_1  (cost=0.00..21.30 rows=1130 width=28) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                            ->  Hash  (cost=0.20..0.20 rows=10 width=8) (never executed)
+                                                                                                  ->  CTE Scan on universo u  (cost=0.00..0.20 rows=10 width=8) (never executed)
+                                                                          ->  CTE Scan on contratos contratos_1  (cost=0.00..0.14 rows=7 width=98) (actual time=0.001..0.001 rows=1 loops=1)
+                                                                          ->  Subquery Scan on "*SELECT* 3"  (cost=0.33..11.15 rows=1 width=52) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                ->  Nested Loop  (cost=0.33..11.14 rows=1 width=52) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                      Join Filter: ((c.criada_em <= r_3.instante) AND ((c.revogada_em IS NULL) OR (c.revogada_em > r_3.instante)))
+                                                                                      ->  CTE Scan on relogio r_3  (cost=0.00..0.02 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=1)
+                                                                                      ->  Hash Join  (cost=0.33..10.97 rows=10 width=32) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                            Hash Cond: (c.empresa_id = u_1.id)
+                                                                                            ->  Seq Scan on billing_concessao c  (cost=0.00..10.40 rows=40 width=32) (actual time=0.001..0.002 rows=0 loops=1)
+                                                                                            ->  Hash  (cost=0.20..0.20 rows=10 width=8) (never executed)
+                                                                                                  ->  CTE Scan on universo u_1  (cost=0.00..0.20 rows=10 width=8) (never executed)
+                                            ->  Index Scan using billing_experimentacao_pkey on billing_experimentacao t  (cost=0.15..4.17 rows=1 width=36) (actual time=0.001..0.001 rows=0 loops=3)
+                                                  Index Cond: (empresa_id = a.id)
+                                                  Buffers: shared hit=6
+                                      ->  Unique  (cost=0.17..0.18 rows=1 width=21) (actual time=0.008..0.008 rows=0 loops=1)
+                                            Buffers: shared hit=3
+                                            ->  Sort  (cost=0.17..0.17 rows=1 width=21) (actual time=0.008..0.008 rows=0 loops=1)
+                                                  Sort Key: contratos_2.empresa_id, contratos_2.fim_exclusivo DESC, contratos_2.id DESC
+                                                  Sort Method: quicksort  Memory: 25kB
+                                                  Buffers: shared hit=3
+                                                  ->  CTE Scan on contratos contratos_2  (cost=0.00..0.16 rows=1 width=21) (actual time=0.001..0.001 rows=0 loops=1)
+                                                        Filter: ((origem)::text = 'PAGA'::text)
+                                                        Rows Removed by Filter: 1
+                                ->  Unique  (cost=131.94..131.97 rows=6 width=8) (actual time=0.026..0.027 rows=2 loops=1)
+                                      Buffers: shared hit=11
+                                      ->  Sort  (cost=131.94..131.96 rows=6 width=8) (actual time=0.026..0.026 rows=2 loops=1)
+                                            Sort Key: a_1.empresa_id
+                                            Sort Method: quicksort  Memory: 25kB
+                                            Buffers: shared hit=11
+                                            ->  Nested Loop  (cost=0.14..131.86 rows=6 width=8) (actual time=0.022..0.023 rows=2 loops=1)
+                                                  Buffers: shared hit=11
+                                                  ->  CTE Scan on universo u_2  (cost=0.00..0.20 rows=10 width=8) (actual time=0.000..0.000 rows=3 loops=1)
+                                                  ->  Index Scan using idx_billing_assinatura_empresa_status on billing_assinatura a_1  (cost=0.14..13.16 rows=1 width=8) (actual time=0.007..0.007 rows=1 loops=3)
+                                                        Index Cond: (empresa_id = u_2.id)
+                                                        Filter: (((NOT (SubPlan 5)) AND (NOT (hashed SubPlan 8))) OR (hashed SubPlan 10))
+                                                        Rows Removed by Filter: 0
+                                                        Buffers: shared hit=11
+                                                        SubPlan 5
+                                                          ->  Result  (cost=0.15..8.17 rows=1 width=0) (actual time=0.001..0.002 rows=0 loops=3)
+                                                                One-Time Filter: ((a_1.status)::text = 'TRIAL'::text)
+                                                                Buffers: shared hit=4
+                                                                ->  Index Only Scan using billing_experimentacao_assinatura_legada_id_key on billing_experimentacao e_2  (cost=0.15..8.17 rows=1 width=0) (actual time=0.002..0.002 rows=0 loops=2)
+                                                                      Index Cond: (assinatura_legada_id = a_1.id)
+                                                                      Heap Fetches: 0
+                                                                      Buffers: shared hit=4
+                                                        SubPlan 8
+                                                          ->  CTE Scan on contratos c_2  (cost=0.00..0.14 rows=7 width=16) (actual time=0.000..0.000 rows=1 loops=1)
+                                                        SubPlan 10
+                                                          ->  Seq Scan on billing_pagamento p_2  (cost=0.00..1.01 rows=1 width=8) (actual time=0.003..0.003 rows=0 loops=1)
+                                                                Filter: ((status)::text = ANY ('{PENDENTE,ESTORNADO,CHARGEBACK}'::text[]))
+                                                                Rows Removed by Filter: 1
+                                                                Buffers: shared hit=1
+                          ->  Unique  (cost=11.10..11.13 rows=6 width=8) (actual time=0.005..0.005 rows=0 loops=1)
+                                ->  Sort  (cost=11.10..11.11 rows=6 width=8) (actual time=0.005..0.005 rows=0 loops=1)
+                                      Sort Key: i.empresa_id
+                                      Sort Method: quicksort  Memory: 25kB
+                                      ->  Hash Join  (cost=0.33..11.02 rows=6 width=8) (actual time=0.001..0.001 rows=0 loops=1)
+                                            Hash Cond: (i.empresa_id = u_3.id)
+                                            ->  Seq Scan on billing_intencao_compra i  (cost=0.00..10.55 rows=22 width=8) (actual time=0.001..0.001 rows=0 loops=1)
+                                                  Filter: (requer_conciliacao OR ((estado)::text = ANY ('{EMISSAO_INDETERMINADA,EM_DISPUTA,VENCIDA}'::text[])))
+                                            ->  Hash  (cost=0.20..0.20 rows=10 width=8) (never executed)
+                                                  ->  CTE Scan on universo u_3  (cost=0.00..0.20 rows=10 width=8) (never executed)
+                    ->  Values Scan on "*VALUES*"  (cost=0.00..0.21 rows=1 width=0) (actual time=0.009..0.010 rows=0 loops=3)
+                          Filter: (column2 AND (column1 = 'ACESSO_REGULAR'::text))
+                          Rows Removed by Filter: 14
+                          Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=1047
+Planning Time: 4.701 ms
+Execution Time: 0.394 ms
+Consulta 2
+Sort  (cost=952.00..952.01 rows=5 width=3254) (actual time=0.751..0.758 rows=1 loops=1)
+  Sort Key: atividade.ocorreu_em DESC NULLS LAST, ((lower(upper((e.nome)::text)))::text) COLLATE "C", e.id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=66 read=1
+  CTE relogio
+    ->  Result  (cost=0.00..0.01 rows=1 width=12) (actual time=0.000..0.000 rows=1 loops=1)
+  CTE universo
+    ->  Seq Scan on empresa empresa_1  (cost=0.00..10.10 rows=10 width=9) (actual time=0.001..0.001 rows=3 loops=1)
+          Buffers: shared hit=1
+  CTE contratos
+    ->  Nested Loop  (cost=0.33..74.13 rows=7 width=155) (actual time=0.014..0.015 rows=1 loops=1)
+          Join Filter: (c.registrada_em <= r.instante)
+          Buffers: shared hit=2
+          ->  CTE Scan on relogio r  (cost=0.00..0.02 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=1)
+          ->  Hash Join  (cost=0.33..16.59 rows=22 width=154) (actual time=0.010..0.010 rows=1 loops=1)
+                Hash Cond: (c.empresa_id = u.id)
+                Buffers: shared hit=1
+                ->  Seq Scan on billing_contratacao c  (cost=0.00..14.40 rows=440 width=154) (actual time=0.002..0.002 rows=1 loops=1)
+                      Buffers: shared hit=1
+                ->  Hash  (cost=0.20..0.20 rows=10 width=8) (actual time=0.002..0.003 rows=3 loops=1)
+                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                      ->  CTE Scan on universo u  (cost=0.00..0.20 rows=10 width=8) (actual time=0.000..0.000 rows=3 loops=1)
+          SubPlan 3
+            ->  Index Scan using ix_billing_contratacao_empresa_vigencia on billing_contratacao s  (cost=0.15..8.18 rows=1 width=0) (actual time=0.003..0.003 rows=0 loops=1)
+                  Index Cond: ((empresa_id = c.empresa_id) AND (inicio >= c.fim_exclusivo) AND (inicio <= (c.fim_exclusivo + 30)))
+                  Filter: ((confirmada_em <= r.instante) AND ((origem)::text = 'PAGA'::text))
+                  Buffers: shared hit=1
+  CTE pagina
+    ->  Limit  (cost=256.53..256.54 rows=5 width=48) (actual time=0.590..0.594 rows=1 loops=1)
+          Buffers: shared hit=31 read=1
+          ->  Sort  (cost=256.53..256.54 rows=5 width=48) (actual time=0.589..0.593 rows=1 loops=1)
+                Sort Key: admin_atividade_evento.ocorreu_em DESC NULLS LAST, ((lower(upper((e_3.nome)::text)))::text) COLLATE "C", e_3.id
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=31 read=1
+                ->  Nested Loop Left Join  (cost=181.80..256.47 rows=5 width=48) (actual time=0.581..0.590 rows=1 loops=1)
+                      Buffers: shared hit=31 read=1
+                      ->  Nested Loop Semi Join  (cost=181.66..215.59 rows=5 width=524) (actual time=0.116..0.123 rows=1 loops=1)
+                            Join Filter: (e_3.id = a_2.id)
+                            Rows Removed by Join Filter: 2
+                            Buffers: shared hit=27
+                            ->  Seq Scan on empresa e_3  (cost=0.00..10.10 rows=10 width=532) (actual time=0.001..0.002 rows=3 loops=1)
+                                  Buffers: shared hit=1
+                            ->  Materialize  (cost=181.66..204.76 rows=5 width=8) (actual time=0.038..0.040 rows=1 loops=3)
+                                  Buffers: shared hit=26
+                                  ->  Nested Loop  (cost=181.66..204.73 rows=5 width=8) (actual time=0.113..0.119 rows=1 loops=1)
+                                        Buffers: shared hit=26
+                                        ->  Merge Left Join  (cost=181.66..203.63 rows=5 width=74) (actual time=0.082..0.089 rows=3 loops=1)
+                                              Merge Cond: (a_2.id = i.empresa_id)
+                                              Buffers: shared hit=23
+                                              ->  Merge Left Join  (cost=170.56..192.45 rows=5 width=66) (actual time=0.076..0.082 rows=3 loops=1)
+                                                    Merge Cond: (a_2.id = a_3.empresa_id)
+                                                    Buffers: shared hit=23
+                                                    ->  Merge Left Join  (cost=38.62..60.42 rows=5 width=58) (actual time=0.053..0.057 rows=3 loops=1)
+                                                          Merge Cond: (a_2.id = contratos_2.empresa_id)
+                                                          Buffers: shared hit=12
+                                                          ->  Merge Left Join  (cost=38.46..60.21 rows=5 width=53) (actual time=0.045..0.049 rows=3 loops=1)
+                                                                Merge Cond: (a_2.id = contratos_1.empresa_id)
+                                                                Buffers: shared hit=9
+                                                                ->  Nested Loop Left Join  (cost=38.29..59.99 rows=5 width=45) (actual time=0.040..0.044 rows=3 loops=1)
+                                                                      Join Filter: (t.registrado_em <= r_1.instante)
+                                                                      Buffers: shared hit=9
+                                                                      ->  Merge Left Join  (cost=38.14..39.08 rows=5 width=25) (actual time=0.038..0.040 rows=3 loops=1)
+                                                                            Merge Cond: (a_2.id = "*SELECT* 1".empresa_id)
+                                                                            Buffers: shared hit=3
+                                                                            ->  Sort  (cost=0.33..0.34 rows=5 width=20) (actual time=0.008..0.009 rows=3 loops=1)
+                                                                                  Sort Key: a_2.id
+                                                                                  Sort Method: quicksort  Memory: 25kB
+                                                                                  Buffers: shared hit=1
+                                                                                  ->  Nested Loop  (cost=0.00..0.27 rows=5 width=20) (actual time=0.003..0.004 rows=3 loops=1)
+                                                                                        Buffers: shared hit=1
+                                                                                        ->  CTE Scan on relogio r_1  (cost=0.00..0.02 rows=1 width=12) (actual time=0.001..0.001 rows=1 loops=1)
+                                                                                        ->  CTE Scan on universo a_2  (cost=0.00..0.20 rows=5 width=8) (actual time=0.001..0.002 rows=3 loops=1)
+                                                                                              Filter: ativa
+                                                                                              Buffers: shared hit=1
+                                                                            ->  GroupAggregate  (cost=37.81..38.54 rows=11 width=13) (actual time=0.028..0.030 rows=1 loops=1)
+                                                                                  Group Key: "*SELECT* 1".empresa_id
+                                                                                  Buffers: shared hit=2
+                                                                                  ->  Sort  (cost=37.81..37.84 rows=11 width=85) (actual time=0.024..0.025 rows=1 loops=1)
+                                                                                        Sort Key: "*SELECT* 1".empresa_id
+                                                                                        Sort Method: quicksort  Memory: 25kB
+                                                                                        Buffers: shared hit=2
+                                                                                        ->  Nested Loop  (cost=0.33..37.62 rows=11 width=85) (actual time=0.019..0.022 rows=1 loops=1)
+                                                                                              Buffers: shared hit=2
+                                                                                              ->  CTE Scan on relogio r_2  (cost=0.00..0.02 rows=1 width=4) (actual time=0.000..0.000 rows=1 loops=1)
+                                                                                              ->  Append  (cost=0.33..37.49 rows=11 width=81) (actual time=0.018..0.021 rows=1 loops=1)
+                                                                                                    Buffers: shared hit=2
+                                                                                                    ->  Subquery Scan on "*SELECT* 1"  (cost=0.33..26.14 rows=3 width=52) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                                          ->  Nested Loop  (cost=0.33..26.11 rows=3 width=52) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                                                Join Filter: (e_4.registrado_em <= r_3.instante)
+                                                                                                                ->  CTE Scan on relogio r_3  (cost=0.00..0.02 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=1)
+                                                                                                                ->  Hash Join  (cost=0.33..25.96 rows=10 width=28) (actual time=0.001..0.002 rows=0 loops=1)
+                                                                                                                      Hash Cond: (e_4.empresa_id = u_1.id)
+                                                                                                                      ->  Seq Scan on billing_experimentacao e_4  (cost=0.00..21.30 rows=1130 width=28) (actual time=0.001..0.001 rows=0 loops=1)
+                                                                                                                      ->  Hash  (cost=0.20..0.20 rows=10 width=8) (never executed)
+                                                                                                                            ->  CTE Scan on universo u_1  (cost=0.00..0.20 rows=10 width=8) (never executed)
+                                                                                                    ->  CTE Scan on contratos  (cost=0.00..0.14 rows=7 width=98) (actual time=0.016..0.016 rows=1 loops=1)
+                                                                                                          Buffers: shared hit=2
+                                                                                                    ->  Subquery Scan on "*SELECT* 3"  (cost=0.33..11.15 rows=1 width=52) (actual time=0.001..0.002 rows=0 loops=1)
+                                                                                                          ->  Nested Loop  (cost=0.33..11.14 rows=1 width=52) (actual time=0.001..0.002 rows=0 loops=1)
+                                                                                                                Join Filter: ((c_2.criada_em <= r_4.instante) AND ((c_2.revogada_em IS NULL) OR (c_2.revogada_em > r_4.instante)))
+                                                                                                                ->  CTE Scan on relogio r_4  (cost=0.00..0.02 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=1)
+                                                                                                                ->  Hash Join  (cost=0.33..10.97 rows=10 width=32) (actual time=0.001..0.001 rows=0 loops=1)
+                                                                                                                      Hash Cond: (c_2.empresa_id = u_2.id)
+                                                                                                                      ->  Seq Scan on billing_concessao c_2  (cost=0.00..10.40 rows=40 width=32) (actual time=0.001..0.001 rows=0 loops=1)
+                                                                                                                      ->  Hash  (cost=0.20..0.20 rows=10 width=8) (never executed)
+                                                                                                                            ->  CTE Scan on universo u_2  (cost=0.00..0.20 rows=10 width=8) (never executed)
+                                                                      ->  Index Scan using billing_experimentacao_pkey on billing_experimentacao t  (cost=0.15..4.17 rows=1 width=36) (actual time=0.001..0.001 rows=0 loops=3)
+                                                                            Index Cond: (empresa_id = a_2.id)
+                                                                            Buffers: shared hit=6
+                                                                ->  GroupAggregate  (cost=0.17..0.19 rows=1 width=16) (actual time=0.004..0.004 rows=0 loops=1)
+                                                                      Group Key: contratos_1.empresa_id
+                                                                      ->  Sort  (cost=0.17..0.17 rows=1 width=16) (actual time=0.004..0.004 rows=0 loops=1)
+                                                                            Sort Key: contratos_1.empresa_id
+                                                                            Sort Method: quicksort  Memory: 25kB
+                                                                            ->  CTE Scan on contratos contratos_1  (cost=0.00..0.16 rows=1 width=16) (actual time=0.001..0.001 rows=0 loops=1)
+                                                                                  Filter: ((origem)::text = 'PAGA'::text)
+                                                                                  Rows Removed by Filter: 1
+                                                          ->  Unique  (cost=0.17..0.18 rows=1 width=21) (actual time=0.007..0.007 rows=0 loops=1)
+                                                                Buffers: shared hit=3
+                                                                ->  Sort  (cost=0.17..0.17 rows=1 width=21) (actual time=0.007..0.007 rows=0 loops=1)
+                                                                      Sort Key: contratos_2.empresa_id, contratos_2.fim_exclusivo DESC, contratos_2.id DESC
+                                                                      Sort Method: quicksort  Memory: 25kB
+                                                                      Buffers: shared hit=3
+                                                                      ->  CTE Scan on contratos contratos_2  (cost=0.00..0.16 rows=1 width=21) (actual time=0.000..0.000 rows=0 loops=1)
+                                                                            Filter: ((origem)::text = 'PAGA'::text)
+                                                                            Rows Removed by Filter: 1
+                                                    ->  Unique  (cost=131.94..131.97 rows=6 width=8) (actual time=0.023..0.024 rows=2 loops=1)
+                                                          Buffers: shared hit=11
+                                                          ->  Sort  (cost=131.94..131.96 rows=6 width=8) (actual time=0.023..0.023 rows=2 loops=1)
+                                                                Sort Key: a_3.empresa_id
+                                                                Sort Method: quicksort  Memory: 25kB
+                                                                Buffers: shared hit=11
+                                                                ->  Nested Loop  (cost=0.14..131.86 rows=6 width=8) (actual time=0.019..0.021 rows=2 loops=1)
+                                                                      Buffers: shared hit=11
+                                                                      ->  CTE Scan on universo u_3  (cost=0.00..0.20 rows=10 width=8) (actual time=0.000..0.000 rows=3 loops=1)
+                                                                      ->  Index Scan using idx_billing_assinatura_empresa_status on billing_assinatura a_3  (cost=0.14..13.16 rows=1 width=8) (actual time=0.006..0.006 rows=1 loops=3)
+                                                                            Index Cond: (empresa_id = u_3.id)
+                                                                            Filter: (((NOT (SubPlan 5)) AND (NOT (hashed SubPlan 8))) OR (hashed SubPlan 10))
+                                                                            Rows Removed by Filter: 0
+                                                                            Buffers: shared hit=11
+                                                                            SubPlan 5
+                                                                              ->  Result  (cost=0.15..8.17 rows=1 width=0) (actual time=0.001..0.001 rows=0 loops=3)
+                                                                                    One-Time Filter: ((a_3.status)::text = 'TRIAL'::text)
+                                                                                    Buffers: shared hit=4
+                                                                                    ->  Index Only Scan using billing_experimentacao_assinatura_legada_id_key on billing_experimentacao e_2  (cost=0.15..8.17 rows=1 width=0) (actual time=0.001..0.001 rows=0 loops=2)
+                                                                                          Index Cond: (assinatura_legada_id = a_3.id)
+                                                                                          Heap Fetches: 0
+                                                                                          Buffers: shared hit=4
+                                                                            SubPlan 8
+                                                                              ->  CTE Scan on contratos c_1  (cost=0.00..0.14 rows=7 width=16) (actual time=0.000..0.000 rows=1 loops=1)
+                                                                            SubPlan 10
+                                                                              ->  Seq Scan on billing_pagamento p_3  (cost=0.00..1.01 rows=1 width=8) (actual time=0.005..0.005 rows=0 loops=1)
+                                                                                    Filter: ((status)::text = ANY ('{PENDENTE,ESTORNADO,CHARGEBACK}'::text[]))
+                                                                                    Rows Removed by Filter: 1
+                                                                                    Buffers: shared hit=1
+                                              ->  Unique  (cost=11.10..11.13 rows=6 width=8) (actual time=0.005..0.006 rows=0 loops=1)
+                                                    ->  Sort  (cost=11.10..11.11 rows=6 width=8) (actual time=0.005..0.005 rows=0 loops=1)
+                                                          Sort Key: i.empresa_id
+                                                          Sort Method: quicksort  Memory: 25kB
+                                                          ->  Hash Join  (cost=0.33..11.02 rows=6 width=8) (actual time=0.001..0.001 rows=0 loops=1)
+                                                                Hash Cond: (i.empresa_id = u_4.id)
+                                                                ->  Seq Scan on billing_intencao_compra i  (cost=0.00..10.55 rows=22 width=8) (actual time=0.001..0.001 rows=0 loops=1)
+                                                                      Filter: (requer_conciliacao OR ((estado)::text = ANY ('{EMISSAO_INDETERMINADA,EM_DISPUTA,VENCIDA}'::text[])))
+                                                                ->  Hash  (cost=0.20..0.20 rows=10 width=8) (never executed)
+                                                                      ->  CTE Scan on universo u_4  (cost=0.00..0.20 rows=10 width=8) (never executed)
+                                        ->  Values Scan on "*VALUES*"  (cost=0.00..0.21 rows=1 width=0) (actual time=0.009..0.010 rows=0 loops=3)
+                                              Filter: (column2 AND (column1 = 'ACESSO_REGULAR'::text))
+                                              Rows Removed by Filter: 14
+                                              Buffers: shared hit=3
+                      ->  Limit  (cost=0.14..8.16 rows=1 width=8) (actual time=0.004..0.004 rows=0 loops=1)
+                            Buffers: shared hit=1
+                            ->  Index Only Scan using ix_admin_atividade_empresa_data on admin_atividade_evento  (cost=0.14..8.16 rows=1 width=8) (actual time=0.004..0.004 rows=0 loops=1)
+                                  Index Cond: (empresa_id = e_3.id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=1
+  ->  Nested Loop Left Join  (cost=51.29..611.16 rows=5 width=3254) (actual time=0.738..0.743 rows=1 loops=1)
+        Buffers: shared hit=60 read=1
+        ->  Nested Loop Left Join  (cost=43.14..569.52 rows=5 width=3806) (actual time=0.688..0.692 rows=1 loops=1)
+              Buffers: shared hit=59 read=1
+              ->  Nested Loop Left Join  (cost=34.97..528.55 rows=5 width=2250) (actual time=0.672..0.677 rows=1 loops=1)
+                    Buffers: shared hit=53 read=1
+                    ->  Nested Loop Left Join  (cost=18.12..444.21 rows=5 width=1798) (actual time=0.662..0.667 rows=1 loops=1)
+                          Buffers: shared hit=49 read=1
+                          ->  Nested Loop Left Join  (cost=1.28..359.88 rows=5 width=1174) (actual time=0.646..0.650 rows=1 loops=1)
+                                Buffers: shared hit=45 read=1
+                                ->  Nested Loop  (cost=1.01..278.25 rows=5 width=1173) (actual time=0.644..0.647 rows=1 loops=1)
+                                      Join Filter: (e.id = empresa.id)
+                                      Rows Removed by Join Filter: 2
+                                      Buffers: shared hit=45 read=1
+                                      ->  Seq Scan on empresa  (cost=0.00..10.10 rows=10 width=127) (actual time=0.006..0.006 rows=3 loops=1)
+                                            Buffers: shared hit=1
+                                      ->  Materialize  (cost=1.01..267.41 rows=5 width=1062) (actual time=0.212..0.213 rows=1 loops=3)
+                                            Buffers: shared hit=44 read=1
+                                            ->  Nested Loop Left Join  (cost=1.01..267.39 rows=5 width=1062) (actual time=0.635..0.637 rows=1 loops=1)
+                                                  Join Filter: (en.id = e.endereco_id)
+                                                  Buffers: shared hit=44 read=1
+                                                  ->  Nested Loop  (cost=1.01..255.64 rows=5 width=554) (actual time=0.630..0.632 rows=1 loops=1)
+                                                        Buffers: shared hit=44 read=1
+                                                        ->  Hash Join  (cost=0.16..10.35 rows=5 width=550) (actual time=0.604..0.605 rows=1 loops=1)
+                                                              Hash Cond: (e.id = atividade.id)
+                                                              Buffers: shared hit=32 read=1
+                                                              ->  Seq Scan on empresa e  (cost=0.00..10.10 rows=10 width=534) (actual time=0.001..0.002 rows=3 loops=1)
+                                                                    Buffers: shared hit=1
+                                                              ->  Hash  (cost=0.10..0.10 rows=5 width=16) (actual time=0.598..0.598 rows=1 loops=1)
+                                                                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                                    Buffers: shared hit=31 read=1
+                                                                    ->  CTE Scan on pagina atividade  (cost=0.00..0.10 rows=5 width=16) (actual time=0.591..0.591 rows=1 loops=1)
+                                                                          Buffers: shared hit=31 read=1
+                                                        ->  Limit  (cost=0.85..49.05 rows=1 width=4) (actual time=0.026..0.027 rows=1 loops=1)
+                                                              Buffers: shared hit=12
+                                                              ->  Nested Loop Left Join  (cost=0.85..49.05 rows=1 width=4) (actual time=0.026..0.026 rows=1 loops=1)
+                                                                    Buffers: shared hit=12
+                                                                    ->  Nested Loop Left Join  (cost=0.71..40.84 rows=1 width=1560) (actual time=0.020..0.021 rows=1 loops=1)
+                                                                          Buffers: shared hit=10
+                                                                          ->  Nested Loop Left Join  (cost=0.57..32.66 rows=1 width=1559) (actual time=0.018..0.018 rows=1 loops=1)
+                                                                                Buffers: shared hit=8
+                                                                                ->  Nested Loop Left Join  (cost=0.42..24.49 rows=1 width=1558) (actual time=0.015..0.015 rows=1 loops=1)
+                                                                                      Buffers: shared hit=6
+                                                                                      ->  Nested Loop Left Join  (cost=0.28..16.32 rows=1 width=1557) (actual time=0.012..0.012 rows=1 loops=1)
+                                                                                            Buffers: shared hit=4
+                                                                                            ->  Index Scan using empresa_pkey on empresa e_1  (cost=0.14..8.15 rows=1 width=1556) (actual time=0.008..0.008 rows=1 loops=1)
+                                                                                                  Index Cond: (id = e.id)
+                                                                                                  Buffers: shared hit=2
+                                                                                            ->  Limit  (cost=0.14..8.16 rows=1 width=1) (actual time=0.003..0.003 rows=0 loops=1)
+                                                                                                  Buffers: shared hit=2
+                                                                                                  ->  Index Scan using idx_acabamento_empresa on acabamento  (cost=0.14..8.16 rows=1 width=1) (actual time=0.003..0.003 rows=0 loops=1)
+                                                                                                        Index Cond: (empresa_id = e_1.id)
+                                                                                                        Filter: (ativo IS TRUE)
+                                                                                                        Buffers: shared hit=2
+                                                                                      ->  Limit  (cost=0.14..8.16 rows=1 width=1) (actual time=0.003..0.003 rows=0 loops=1)
+                                                                                            Buffers: shared hit=2
+                                                                                            ->  Index Scan using idx_cores_empresa on cores  (cost=0.14..8.16 rows=1 width=1) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                                  Index Cond: (empresa_id = e_1.id)
+                                                                                                  Filter: (ativo IS TRUE)
+                                                                                                  Buffers: shared hit=2
+                                                                                ->  Limit  (cost=0.14..8.16 rows=1 width=1) (actual time=0.003..0.003 rows=0 loops=1)
+                                                                                      Buffers: shared hit=2
+                                                                                      ->  Index Scan using idx_formato_empresa on formato  (cost=0.14..8.16 rows=1 width=1) (actual time=0.003..0.003 rows=0 loops=1)
+                                                                                            Index Cond: (empresa_id = e_1.id)
+                                                                                            Filter: (ativo IS TRUE)
+                                                                                            Buffers: shared hit=2
+                                                                          ->  Limit  (cost=0.14..8.16 rows=1 width=1) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                Buffers: shared hit=2
+                                                                                ->  Index Scan using idx_material_empresa on material  (cost=0.14..8.16 rows=1 width=1) (actual time=0.002..0.002 rows=0 loops=1)
+                                                                                      Index Cond: (empresa_id = e_1.id)
+                                                                                      Filter: (ativo IS TRUE)
+                                                                                      Buffers: shared hit=2
+                                                                    ->  Limit  (cost=0.14..8.16 rows=1 width=1) (actual time=0.003..0.003 rows=0 loops=1)
+                                                                          Buffers: shared hit=2
+                                                                          ->  Index Scan using idx_servico_empresa on servico  (cost=0.14..8.16 rows=1 width=1) (actual time=0.003..0.003 rows=0 loops=1)
+                                                                                Index Cond: (empresa_id = e_1.id)
+                                                                                Filter: (ativo IS TRUE)
+                                                                                Buffers: shared hit=2
+                                                  ->  Materialize  (cost=0.00..10.30 rows=20 width=524) (actual time=0.004..0.004 rows=0 loops=1)
+                                                        ->  Seq Scan on endereco en  (cost=0.00..10.20 rows=20 width=524) (actual time=0.003..0.003 rows=0 loops=1)
+                                ->  Limit  (cost=0.27..16.32 rows=1 width=1) (actual time=0.000..0.001 rows=0 loops=1)
+                                      ->  Result  (cost=0.27..16.32 rows=1 width=1) (actual time=0.000..0.001 rows=0 loops=1)
+                                            One-Time Filter: (((empresa.tipo_empresa)::text = 'GRAFICA'::text) AND (((((((((COALESCE((btrim((e_1.nome)::text, '
+
+
+
+
+
+
+ ???????????????'::text) <> ''::text), false) AND COALESCE((btrim((e_1.email)::text, '
+
+
+
+
+
+
+ ???????????????'::text) <> ''::text), false) AND COALESCE((btrim((e_1.telefone)::text, '
+
+
+
+
+
+
+ ???????????????'::text) <> ''::text), false)))::integer + (((true) IS TRUE))::integer) + (((true) IS TRUE))::integer) + (((true) IS TRUE))::integer) + (((true) IS TRUE))::integer) + (((true) IS TRUE))::integer)) = 6))
+                                            ->  Nested Loop  (cost=0.27..16.32 rows=1 width=0) (never executed)
+                                                  ->  Index Scan using idx_pedido_core_empresa_previsao on pedido_core p  (cost=0.14..8.16 rows=1 width=8) (never executed)
+                                                        Index Cond: (empresa_id = e.id)
+                                                  ->  Index Only Scan using ix_pedido_historico_movimentacao_adocao on pedido_core_historico h  (cost=0.12..8.14 rows=1 width=8) (never executed)
+                                                        Index Cond: (pedido_id = p.id)
+                                                        Heap Fetches: 0
+                          ->  Limit  (cost=16.84..16.85 rows=1 width=632) (actual time=0.016..0.016 rows=1 loops=1)
+                                Buffers: shared hit=4
+                                ->  Sort  (cost=16.84..16.85 rows=1 width=632) (actual time=0.015..0.016 rows=1 loops=1)
+                                      Sort Key: a.fim DESC, a.id
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=4
+                                      ->  Nested Loop Left Join  (cost=0.28..16.83 rows=1 width=632) (actual time=0.011..0.012 rows=1 loops=1)
+                                            Buffers: shared hit=4
+                                            ->  Index Scan using idx_billing_assinatura_empresa_status on billing_assinatura a  (cost=0.14..8.16 rows=1 width=150) (actual time=0.002..0.002 rows=1 loops=1)
+                                                  Index Cond: (empresa_id = e.id)
+                                                  Buffers: shared hit=2
+                                            ->  Index Scan using billing_plano_pkey on billing_plano p_1  (cost=0.14..8.15 rows=1 width=490) (actual time=0.008..0.008 rows=1 loops=1)
+                                                  Index Cond: (id = a.plano_id)
+                                                  Buffers: shared hit=2
+                    ->  Limit  (cost=16.84..16.85 rows=1 width=456) (actual time=0.009..0.010 rows=1 loops=1)
+                          Buffers: shared hit=4
+                          ->  Sort  (cost=16.84..16.85 rows=1 width=456) (actual time=0.009..0.009 rows=1 loops=1)
+                                Sort Key: (COALESCE(a_1.fim, a_1.trial_fim, a_1.proximo_cobranca_em, a_1.inicio)) DESC NULLS LAST, a_1.id
+                                Sort Method: quicksort  Memory: 25kB
+                                Buffers: shared hit=4
+                                ->  Nested Loop Left Join  (cost=0.28..16.83 rows=1 width=456) (actual time=0.005..0.006 rows=1 loops=1)
+                                      Buffers: shared hit=4
+                                      ->  Index Scan using idx_billing_assinatura_empresa_status on billing_assinatura a_1  (cost=0.14..8.16 rows=1 width=150) (actual time=0.003..0.003 rows=1 loops=1)
+                                            Index Cond: (empresa_id = e.id)
+                                            Buffers: shared hit=2
+                                      ->  Index Scan using billing_plano_pkey on billing_plano p_2  (cost=0.14..8.15 rows=1 width=334) (actual time=0.002..0.002 rows=1 loops=1)
+                                            Index Cond: (id = a_1.plano_id)
+                                            Buffers: shared hit=2
+              ->  Limit  (cost=8.17..8.18 rows=1 width=1589) (actual time=0.015..0.015 rows=0 loops=1)
+                    Buffers: shared hit=6
+                    ->  Sort  (cost=8.17..8.18 rows=1 width=1589) (actual time=0.014..0.015 rows=0 loops=1)
+                          Sort Key: ((usuario.proprietario IS TRUE)) DESC, ((CASE WHEN (usuario.proprietario IS NOT TRUE) THEN lower(upper((usuario.nome)::text)) ELSE NULL::text END)::text) COLLATE "C", usuario.id
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=6
+                          ->  Index Scan using ix_usuario_ativo_diretorio_empresa on usuario  (cost=0.14..8.16 rows=1 width=1589) (actual time=0.003..0.003 rows=0 loops=1)
+                                Index Cond: (empresa_id = e.id)
+                                Buffers: shared hit=1
+        ->  Aggregate  (cost=8.16..8.17 rows=1 width=8) (actual time=0.004..0.004 rows=1 loops=1)
+              Buffers: shared hit=1
+              ->  Index Only Scan using ix_usuario_ativo_diretorio_empresa on usuario usuario_1  (cost=0.14..8.15 rows=1 width=0) (actual time=0.004..0.004 rows=0 loops=1)
+                    Index Cond: (empresa_id = e.id)
+                    Heap Fetches: 0
+                    Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=1879
+Planning Time: 5.137 ms
+Execution Time: 1.061 ms
+PAGINA: 1; consultas: 2

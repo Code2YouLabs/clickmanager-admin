@@ -1,0 +1,78 @@
+:host { display: grid; gap: 14px; min-width: 0; container-type: inline-size; }
+.secoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.blocos { display: grid; gap: 14px; min-width: 0; }
+.ampla { grid-column: 1 / -1; }
+.faixa-indicadores {
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-surface);
+}
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px 18px; margin: 0; }
+dl > div { min-width: 0; }
+dt, small, .nota { font-size: .77rem; color: var(--admin-text-secondary); }
+.criterio small { display: block; }
+dd { margin: 3px 0 0; overflow-wrap: anywhere; font-size: .88rem; font-weight: 650; }
+dl > div:has(.valor-longo) { grid-column: span 2; }
+p { margin: 0; font-size: .85rem; }
+.nota { margin-top: 10px; }
+app-v2-progresso + dl, p + dl { margin-top: 10px; }
+.atalho-secao {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-top: 4px;
+  color: var(--admin-link);
+  font-size: .82rem;
+  font-weight: 650;
+}
+.subsecao {
+  border-top: 1px solid var(--admin-border);
+  margin: 14px 0 10px;
+  padding-top: 12px;
+  font-size: .87rem;
+  font-weight: 700;
+}
+ul { list-style: none; padding: 0; margin: 8px 0 0; }
+li { padding: 7px 0; }
+li + li { border-top: 1px solid var(--admin-border); }
+.criterio { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: .84rem; }
+.jornada { padding: 10px 12px; border-top: 1px solid var(--admin-border); }
+.jornada dl { margin-top: 8px; }
+details { border: 1px solid var(--admin-border); border-radius: 6px; }
+details + details { margin-top: 8px; }
+details > .nota { margin: 0; padding: 0 12px 10px; }
+summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 7px 13px;
+  list-style: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  color: var(--admin-link);
+  font-size: .88rem;
+  font-weight: 650;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+summary:hover, details[open] > summary { background: var(--admin-background); border-radius: 6px; }
+details[open] > summary::after { transform: rotate(45deg); }
+.estado { border-radius: 9px; border: 1px solid var(--admin-border); background: var(--admin-surface); }
+@container (max-width: 690px) {
+  .secoes { grid-template-columns: 1fr; }
+}
+@container (max-width: 440px) {
+  dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+}
+
+.atalhos-comerciais { display: flex; flex-wrap: wrap; gap: 4px 12px; }

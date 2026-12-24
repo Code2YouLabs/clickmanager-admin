@@ -45,7 +45,6 @@ export interface AdminPagamentoDetalheResponse extends AdminPagamentoResumoRespo
   assinaturaInicio: string | null;
   assinaturaFim: string | null;
   proximoCobrancaEm: string | null;
-  payloadJson: string | null;
 }
 
 export interface AdminListaPagamentosFiltros {

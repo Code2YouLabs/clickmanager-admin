@@ -1,0 +1,144 @@
+html.cdk-global-scrollblock:has(.admin-v2-painel) {
+  overflow-y: hidden;
+}
+
+.admin-v2-painel {
+  overflow: hidden;
+  --v2-painel-recuo: clamp(16px, 4vw, 24px);
+
+  .mat-mdc-dialog-container { padding: 0; }
+
+  .mat-mdc-dialog-container .mat-mdc-dialog-inner-container {
+    opacity: 1;
+    transform: translateX(100%);
+    transition: none;
+  }
+
+  .mat-mdc-dialog-container.mdc-dialog--open:not(.mdc-dialog--closing) .mat-mdc-dialog-inner-container {
+    transform: translateX(0);
+    animation: admin-v2-painel-entrada var(--mat-dialog-transition-duration, 250ms) ease-out both;
+  }
+
+  &.admin-v2-painel--fechando {
+    pointer-events: none;
+
+    .mat-mdc-dialog-container .mat-mdc-dialog-inner-container {
+      animation: admin-v2-painel-saida var(--mat-dialog-transition-duration, 210ms) ease-in both;
+    }
+  }
+
+  .mat-mdc-dialog-container .mat-mdc-dialog-surface {
+    border-radius: 0;
+    border-inline-start: 1px solid var(--admin-border);
+    overflow: hidden;
+    background: var(--admin-surface);
+    color: var(--admin-text);
+    transform: none;
+    transition: none;
+  }
+
+  // O host do conteúdo deve ocupar a superfície inteira, mesmo quando o formulário é curto.
+  .mat-mdc-dialog-surface > .mat-mdc-dialog-component-host,
+  app-v2-painel-lateral,
+  .v2-painel-layout {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+  .v2-painel-cabecalho, .v2-painel-rodape {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding-inline: max(var(--v2-painel-recuo), env(safe-area-inset-left))
+      max(var(--v2-painel-recuo), env(safe-area-inset-right));
+  }
+
+  .v2-painel-identificacao { min-width: 0; overflow-wrap: anywhere; }
+
+  .v2-painel-cabecalho {
+    justify-content: space-between;
+    padding-block: calc(14px + env(safe-area-inset-top)) 14px;
+    border-bottom: 1px solid var(--admin-shell-border);
+    background: var(--admin-shell);
+    color: var(--admin-shell-text);
+
+    h2 {
+      margin: 0;
+      padding: 0;
+      color: inherit;
+      font-size: 1.125rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    h2::before { display: none; }
+
+    p {
+      margin: 4px 0 0;
+      color: var(--admin-shell-secondary);
+      font-size: .8125rem;
+      line-height: 1.4;
+    }
+
+    button {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--admin-shell-text);
+      cursor: pointer;
+    }
+
+    button:not(:disabled):hover { background: var(--admin-shell-hover); }
+    button:disabled { opacity: .6; cursor: default; }
+    button:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: -2px; }
+    i-tabler { width: 20px; height: 20px; }
+  }
+
+  .v2-painel-corpo {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-block: 20px;
+    padding-inline: max(var(--v2-painel-recuo), env(safe-area-inset-left))
+      max(var(--v2-painel-recuo), env(safe-area-inset-right));
+    overflow-wrap: anywhere;
+  }
+
+  .v2-painel-rodape {
+    justify-content: end;
+    flex-wrap: wrap;
+    padding-block: 12px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+
+    &:empty { display: none; }
+    button { min-height: 44px; max-width: 100%; }
+  }
+
+}
+
+@keyframes admin-v2-painel-entrada {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes admin-v2-painel-saida {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-v2-painel .mat-mdc-dialog-container.mdc-dialog--open:not(.mdc-dialog--closing) .mat-mdc-dialog-inner-container,
+  .admin-v2-painel.admin-v2-painel--fechando .mat-mdc-dialog-container .mat-mdc-dialog-inner-container {
+    animation: none;
+  }
+}

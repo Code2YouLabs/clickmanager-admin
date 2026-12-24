@@ -113,6 +113,13 @@ html .topbar {
   }
 }
 
+@media (max-width: 599px) {
+  .topbar-dd {
+    min-width: min(320px, calc(100vw - 24px)) !important;
+    max-width: min(320px, calc(100vw - 24px)) !important;
+  }
+}
+
 .apps-dd {
   min-width: 830px !important;
   overflow: unset !important;
@@ -247,4 +254,12 @@ html .topbar {
   left: 0;
   box-shadow: var(--mat-sys-level2);
   border-radius: $border-radius;
+}
+
+// Scope shell colors to the toolbar. Menus stay in the global Material overlay.
+html.deep_teal_theme .topbar {
+  --ring: var(--admin-accent);
+  background-color: var(--admin-shell);
+  color: var(--admin-shell-text);
+  box-shadow: inset 0 -1px var(--admin-shell-border);
 }

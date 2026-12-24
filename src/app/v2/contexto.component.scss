@@ -1,0 +1,7 @@
+:host { display: grid; gap: 16px; min-width: 0; }
+.estado {
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  background: var(--admin-surface);
+  min-width: 0;
+}

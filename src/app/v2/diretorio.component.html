@@ -1,0 +1,88 @@
+<app-v2-cabecalho-pagina titulo="Empresas" contexto="Plataforma">
+  <app-v2-acao-cabecalho cabecalho-acao texto="Atualizar indicadores" (acionar)="atualizarResumo()"
+    [desabilitada]="resumo().estado === 'carregando'">
+    <i-tabler name="refresh" aria-hidden="true" />
+  </app-v2-acao-cabecalho>
+
+  <div cabecalho-resumo role="region" aria-label="Indicadores globais">
+    @switch (resumo().estado) {
+      @case ('carregando') { <app-v2-estado titulo="Carregando indicadores…" /> }
+      @case ('erro') { <app-v2-estado titulo="Indicadores indisponíveis" [erro]="true" [repetir]="true" (tentativa)="atualizarResumo()" /> }
+      @case ('pronto') {
+        <app-v2-indicadores [itens]="metricas()" grupoCompactavel="v2-indicadores-empresas" />
+      }
+    }
+  </div>
+</app-v2-cabecalho-pagina>
+
+@let estadoLista = lista();
+@let paginaAtual = estadoLista.estado === 'pronto' ? estadoLista.dados : null;
+<app-v2-lista rotulo="Empresas cadastradas" nomeRegistros="empresas" [colunas]="colunas" [celula]="celula"
+  [linhas]="paginaAtual?.itens ?? null" [total]="paginaAtual?.totalItens ?? null" [pagina]="paginaAtual?.pagina ?? 0"
+  [tamanho]="paginaAtual?.tamanho ?? consulta().tamanho" [tamanhos]="tamanhos" [progressoMobile]="progressoMobile()"
+  (paginar)="paginar($event)" (carregarMais)="carregarMais()" (reiniciar)="atualizarLista()">
+  <app-v2-busca lista-ferramenta class="busca-diretorio" [valor]="consulta().busca" (enviar)="buscar($event)" />
+  <app-v2-ferramentas-filtro lista-ferramenta [quantidade]="quantidadeFiltros()"
+    [mostrarLimpar]="!!(quantidadeFiltros() || consulta().busca)" (filtrar)="filtrar()" (limpar)="limpar()" />
+  @if (filtroComercial(); as grupo) {
+    <div lista-ferramenta class="filtro-aplicado">
+      <button type="button" [attr.aria-label]="'Remover filtro comercial: ' + gruposComerciais[grupo]"
+        (click)="removerFiltroComercial()">
+        {{ gruposComerciais[grupo] }} <i-tabler name="x" aria-hidden="true" />
+      </button>
+    </div>
+  }
+  <ng-container lista-estado>
+    @switch (estadoLista.estado) {
+      @case ('carregando') { <app-v2-estado titulo="Carregando empresas…" /> }
+      @case ('erro') {
+        <app-v2-estado titulo="Empresas indisponíveis" [descricao]="erro(estadoLista.status)"
+          [erro]="true" [repetir]="estadoLista.status !== 401 && estadoLista.status !== 403" (tentativa)="atualizarLista()" />
+      }
+      @case ('pronto') {
+        @if (!estadoLista.dados.itens.length) {
+          <app-v2-estado titulo="Nenhuma empresa nesta página" descricao="Revise os filtros ou inicie uma nova busca." />
+        }
+      }
+    }
+  </ng-container>
+</app-v2-lista>
+
+<ng-template #celula let-empresa let-coluna="coluna">
+  @let dimensoes = empresa.dimensoes;
+  @switch (coluna) {
+    @case ('empresa') {
+      <a data-v2-linha [routerLink]="[empresa.id, 'visao-geral']" queryParamsHandling="preserve">{{ empresa.nome }}</a>
+      <span data-v2-detalhe>{{ rotulo(tipos, dimensoes?.tipoEmpresa, 'Tipo não informado') }}@if (empresa.cidade) { · {{ empresa.cidade }} }</span>
+      @if (empresa.responsavelNome) { <span data-v2-detalhe>{{ empresa.responsavelNome }}</span> }
+    }
+    @case ('assinatura') {
+      @if (dimensoes?.assinatura; as assinatura) {
+        <strong>{{ assinatura.plano || 'Plano não informado' }}</strong>
+        <span data-v2-detalhe>{{ rotulo(assinaturas, assinatura.status) }}</span>
+      } @else { {{ dimensoes ? 'Sem assinatura' : 'Não determinada' }} }
+    }
+    @case ('cadastro') {
+      <app-v2-badge [texto]="rotulo(cadastro, dimensoes?.situacaoCadastral, 'Não determinada')"
+        [tom]="dimensoes?.situacaoCadastral === 'ATIVA' ? 'positivo' : 'neutro'" />
+    }
+    @case ('onboarding') {
+      <app-v2-badge [texto]="rotulo(onboarding, dimensoes?.situacaoOnboarding)"
+        [tom]="dimensoes?.situacaoOnboarding === 'CONCLUIDO' ? 'positivo' : 'neutro'" />
+    }
+    @case ('comercial') {
+      <div class="grupos-comerciais">
+        @for (grupo of gruposExibidos(empresa.gruposComerciais ?? []); track grupo) {
+          <app-v2-badge [texto]="gruposComerciais[grupo]"
+            [tom]="grupo === 'CONCILIACAO' || grupo === 'LEGADO_NAO_CONCILIADO' ? 'atencao' : 'neutro'" />
+        } @empty { <span data-v2-detalhe>—</span> }
+      </div>
+    }
+    @case ('recencia') {
+      @if (dimensoes?.recencia?.ultimoEventoEm; as evento) {
+        <strong>{{ evento | date:'dd/MM/yyyy' }}</strong>
+      }
+      <span data-v2-detalhe>{{ rotulo(recencia, dimensoes?.recencia?.faixa) }}</span>
+    }
+  }
+</ng-template>

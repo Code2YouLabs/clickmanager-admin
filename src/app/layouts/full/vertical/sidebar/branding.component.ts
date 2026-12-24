@@ -11,7 +11,7 @@ import { RouterModule } from '@angular/router';
       <img
         src="./assets/images/logos/logoClickManager.png"
         class="align-middle m-2"
-        alt="logo"
+        alt="ClickManager Admin"
       />
     </a> 
 
@@ -19,7 +19,7 @@ import { RouterModule } from '@angular/router';
       <img
         src="./assets/images/logos/logo-light.svg"
         class="align-middle m-2"
-        alt="logo"
+        alt="ClickManager Admin"
       />
     </a>
   `,

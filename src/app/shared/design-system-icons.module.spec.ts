@@ -2,12 +2,7 @@ import { Component, ViewEncapsulation, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ADMIN_TABLER_ICONS } from './admin-tabler-icons';
 import { DesignSystemIconComponent, DesignSystemIconsModule } from './design-system-icons.module';
-import { navItems } from '../layouts/full/vertical/sidebar/sidebar-data';
 import { DsButtonComponent } from '../ui/button';
-import { AppNavItemComponent } from '../layouts/full/vertical/sidebar/nav-item/nav-item.component';
-import { provideRouter } from '@angular/router';
-import { TranslateModule } from '@ngx-translate/core';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 @Component({
   standalone: true,
@@ -27,8 +22,7 @@ class StandaloneIconHost {
 describe('Tabler compatibility bridge', () => {
   let fixture: ComponentFixture<DesignSystemIconComponent>;
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [DesignSystemIconComponent, StandaloneIconHost, AppNavItemComponent, TranslateModule.forRoot()],
-      providers: [provideRouter([]), provideNoopAnimations()] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [DesignSystemIconComponent, StandaloneIconHost] }).compileComponents();
     fixture = TestBed.createComponent(DesignSystemIconComponent);
   });
 
@@ -60,29 +54,10 @@ describe('Tabler compatibility bridge', () => {
     expect(warning).not.toHaveBeenCalled();
   });
 
-  it('renders all navigation icons and the main actions distinctly', async () => {
-    const menuIcons: string[] = [];
-    function collect(items: typeof navItems) {
-      for (const item of items) {
-        if (item.iconName) menuIcons.push(item.iconName);
-        if (item.children) collect(item.children);
-      }
-    }
-    collect(navItems);
-    for (const name of [...menuIcons, 'edit', 'trash', 'eye', 'search', 'adjustments-cog', 'arrow-left', 'check', 'alert-triangle']) {
+  it('renders the main action glyphs distinctly', async () => {
+    for (const name of ['edit', 'trash', 'eye', 'search', 'adjustments-cog', 'arrow-left', 'check', 'alert-triangle']) {
       expect((await render(name))!.getAttribute('data-tabler-icon')).toBe(name);
     }
-  });
-
-  it('renders real sidebar items through their existing standalone imports', async () => {
-    const menu = TestBed.createComponent(AppNavItemComponent);
-    for (const item of navItems.filter(item => item.iconName)) {
-      menu.componentRef.setInput('item', item);
-      menu.detectChanges();
-      await menu.whenStable();
-      expect(menu.nativeElement.querySelector('i-tabler svg')?.getAttribute('data-tabler-icon')).withContext(item.displayName ?? '').toBe(item.iconName);
-    }
-    menu.destroy();
   });
 
   it('clears an invalid name and warns without throwing or drawing infoCircle', async () => {
