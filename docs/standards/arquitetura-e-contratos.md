@@ -66,3 +66,13 @@ O login tem identidade individual e valida a conta persistida. O `AuthGuard` con
 - Preserve confirmações explícitas, reautenticação e revogação exigidas pelo contrato. Bootstrap cria a primeira conta em uma transição controlada, e fica desabilitado após validar o primeiro acesso pleno.
 - Segredos de SMTP e credenciais não retornam para preenchimento de formulários. Ausência de nova senha não significa limpar senha existente. Use o fluxo de confirmação apropriado ao alterar conexão. Revise logs, DTOs e eventos de auditoria para excluir segredos, tokens e payloads sensíveis. [Histórico da proteção SMTP](../auditorias/admin-seguranca-complementar-recorte-0-1-1.md)
 - Registre mutações relevantes pela auditoria administrativa do Backend conforme o contrato. Inclua identidade administrativa, ação, alvo e resultado onde o contrato previr. [Recorte de auditoria no Backend](https://github.com/Code2YouLabs/clickmanager-backend/blob/5c9ff55c35c0dfb582e59b054556fc0f37c30b4c/docs/auditorias/admin-auditoria-recorte-0-3.md)
+
+### Gestão administrativa de módulos
+
+O contexto Empresa → Módulos usa um contrato compartilhado para ClickWhatsApp,
+ClickTV e ClickLinks (códigos CLICKWHATSAPP, CLICKTV e LINKS). As ações têm
+efeitos específicos por produto: ClickTV e ClickLinks preservam dados ao revogar
+ou desabilitar; somente ClickWhatsApp possui retenção e drenagem. O diagnóstico
+é carregado sob demanda ao abrir o módulo e apresenta os indicadores específicos
+retornados pela API. O estado de habilitação é distinto de direito de uso e
+acesso à plataforma; a auditoria é registrada por empresa e módulo.

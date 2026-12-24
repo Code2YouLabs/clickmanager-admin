@@ -16,7 +16,7 @@ import { V2Indicadores } from '../v2-indicadores';
 import { ColunaV2, V2Lista } from '../v2-lista';
 import { carregarListaPaginada } from '../v2-lista-paginada';
 import { V2Badge, V2Estado, V2Secao } from '../v2-ui';
-import { DiagnosticoModulo, EventoModulo, estadosLifecycle, ModuloEmpresa, ModulosApi, motivos, OperacaoModulo, operacoes, situacoes } from './modulos.api';
+import { DiagnosticoModulo, DiagnosticoWhatsApp, DiagnosticoLinks, EventoModulo, estadosLifecycle, ModuloEmpresa, ModulosApi, motivos, OperacaoModulo, operacoes, situacoes } from './modulos.api';
 import { DadosOperacaoModulo, OperacaoModuloPainelComponent } from './operacao-modulo-painel.component';
 
 const conexoes: Record<string, string> = {
@@ -90,7 +90,30 @@ export class ModulosEmpresaComponent {
   protected rotuloOperacao(linha: EventoModulo): string { return operacoes[linha.metadados.operacao].titulo; }
   protected rotuloMotivo(linha: EventoModulo): string { return motivos[linha.metadados.motivo]; }
 
+  protected whatsapp(dados: DiagnosticoModulo): DiagnosticoWhatsApp | null {
+    return 'conexao' in dados ? dados : null;
+  }
+  protected links(dados: DiagnosticoModulo): DiagnosticoLinks | null {
+    return 'paginas' in dados ? dados : null;
+  }
+
   protected indicadores(dados: DiagnosticoModulo) {
+    if ('telas' in dados) return [
+      { label: 'Telas cadastradas', valor: dados.telas },
+      { label: 'Telas online', valor: dados.online },
+      { label: 'Telas offline', valor: dados.offline },
+      { label: 'Aguardando ativação', valor: dados.aguardandoAtivacao },
+      { label: 'Telas desativadas', valor: dados.desativadas },
+      { label: 'Playlists', valor: dados.playlists },
+      { label: 'Mídias cadastradas', valor: dados.midias },
+    ];
+    if ('paginas' in dados) return [
+      { label: 'Páginas cadastradas', valor: dados.paginas },
+      { label: 'Páginas publicadas', valor: dados.publicadas },
+      { label: 'Links ativos', valor: dados.linksAtivos },
+      { label: 'Visualizações no período', valor: dados.visualizacoes },
+      { label: 'Cliques no período', valor: dados.cliques },
+    ];
     return [
       { label: 'Na fila ou em processamento', valor: dados.pendentes },
       { label: 'Resultados incertos na fila', valor: dados.incertas },

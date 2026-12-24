@@ -44,7 +44,7 @@ const valores: Record<string, string> = {
   REGULARIZACAO: 'Regularização', GOOGLE_LEGADO: 'Google legado', COLISAO: 'Colisão', SEM_METODO: 'Sem método comprovado',
   SEM_CANAL_VERIFICADO: 'Sem canal verificado', LEGADO: 'Legado', ADMINISTRATIVA: 'Administrativa',
   RETENCAO: 'Em retenção', LIMPANDO: 'Limpeza em andamento', FALHA: 'Falha', CONCLUIDA: 'Concluída',
-  REATIVADA: 'Reativada', LIMPEZA_PENDENTE: 'Limpeza pendente', CLICKWHATSAPP: 'ClickWhatsApp',
+  REATIVADA: 'Reativada', LIMPEZA_PENDENTE: 'Limpeza pendente', CLICKWHATSAPP: 'ClickWhatsApp', CLICKTV: 'ClickTV', LINKS: 'ClickLinks',
   ABERTO: 'Aberto', EM_ANALISE: 'Em análise', AGUARDANDO_CLIENTE: 'Aguardando cliente',
   RESPONDIDO: 'Respondido', RESOLVIDO: 'Resolvido', FECHADO: 'Fechado',
   ...categorias,

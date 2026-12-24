@@ -24,7 +24,7 @@
           @if (ciclo.estado === 'RETENCAO') {
             <div><dt>Tempo restante</dt><dd>{{ prazoRestante(ciclo.segundosRestantes) }}</dd></div>
             @if (tecnica?.estado === 'pronto') {
-              <div><dt>Mensagens pendentes</dt><dd>{{ tecnica.dados.pendentes }}</dd></div>
+              @if (whatsapp(tecnica.dados); as dados) { <div><dt>Mensagens pendentes</dt><dd>{{ dados.pendentes }}</dd></div> }
             }
             <div><dt>Despacho</dt><dd>{{ ciclo.drenagem ? 'Pendências elegíveis' : 'Interrompido' }}</dd></div>
           }
@@ -48,12 +48,16 @@
     <app-v2-secao titulo="Configuração, conexão e atividade">
       @if (tecnica?.estado === 'pronto') {
         @let dados = tecnica.dados;
-        <dl>
-          <div><dt>Conexão</dt><dd>{{ conexoes[dados.conexao] || 'Indisponível' }}</dd></div>
-          <div><dt>Última observação</dt><dd>{{ (dados.observadaEm | date:'dd/MM/yyyy HH:mm') || 'Sem registro' }}</dd></div>
-          <div><dt>Automações configuradas</dt><dd>{{ dados.automacoesConfiguradas ? 'Sim' : 'Não' }}</dd></div>
-        </dl>
-        <p class="nota">Atividade de {{ dados.inicioPeriodo | date:'dd/MM/yyyy' }} a {{ dados.fimPeriodo | date:'dd/MM/yyyy' }}</p>
+        @if (whatsapp(dados); as w) {
+          <dl>
+            <div><dt>Conexão</dt><dd>{{ conexoes[w.conexao] || 'Indisponível' }}</dd></div>
+            <div><dt>Última observação</dt><dd>{{ (w.observadaEm | date:'dd/MM/yyyy HH:mm') || 'Sem registro' }}</dd></div>
+            <div><dt>Automações configuradas</dt><dd>{{ w.automacoesConfiguradas ? 'Sim' : 'Não' }}</dd></div>
+          </dl>
+          <p class="nota">Atividade de {{ w.inicioPeriodo | date:'dd/MM/yyyy' }} a {{ w.fimPeriodo | date:'dd/MM/yyyy' }}</p>
+        } @else if (links(dados); as l) {
+          <p class="nota">Atividade de {{ l.inicioPeriodo | date:'dd/MM/yyyy' }} a {{ l.fimPeriodo | date:'dd/MM/yyyy' }}</p>
+        }
         <app-v2-indicadores [itens]="indicadores(dados)" />
       } @else if (tecnica?.estado === 'erro') {
         <app-v2-estado titulo="Diagnóstico indisponível" [erro]="true" [repetir]="true" (tentativa)="atualizar()" />
@@ -133,7 +137,7 @@
       </button>
       <mat-menu #menuModulo="matMenu">
         @for (acao of comandos.slice(1); track acao) {
-          <button mat-menu-item type="button" (click)="abrir(modulo, acao, acao === 'DESABILITAR')">{{ acao === 'DESABILITAR' ? 'Suspender por segurança' : operacoes[acao].titulo }}</button>
+          <button mat-menu-item type="button" (click)="abrir(modulo, acao, acao === 'DESABILITAR' && modulo.codigo === 'CLICKWHATSAPP')">{{ acao === 'DESABILITAR' && modulo.codigo === 'CLICKWHATSAPP' ? 'Suspender por segurança' : operacoes[acao].titulo }}</button>
         }
       </mat-menu>
     }

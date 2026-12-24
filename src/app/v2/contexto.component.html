@@ -1,7 +1,7 @@
 @let recurso = contexto.detalhe();
 @let empresa = contexto.empresa();
 @let modulo = contexto.codigoModulo();
-<app-v2-cabecalho-pagina [titulo]="modulo === 'CLICKWHATSAPP' ? 'ClickWhatsApp' : contexto.pagina().titulo"
+<app-v2-cabecalho-pagina [titulo]="modulo === 'CLICKWHATSAPP' ? 'ClickWhatsApp' : modulo === 'CLICKTV' ? 'ClickTV' : modulo === 'LINKS' ? 'ClickLinks' : contexto.pagina().titulo"
   [contexto]="empresa && !modulo ? 'Empresas / ' + empresa.nome : ''" [ocultarContextoCompacto]="true">
   <ng-container cabecalho-caminho>
     @if (empresa && modulo) {

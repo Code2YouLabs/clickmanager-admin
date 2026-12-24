@@ -24,7 +24,7 @@ export type MotivoModulo = keyof typeof motivos;
 export const situacoes = {
   SEM_DIREITO: 'Sem direito de uso', DESABILITADO: 'Desabilitado', BLOQUEIO_COMERCIAL: 'Acesso à plataforma bloqueado',
   AGUARDA_CONFIGURACAO: 'Aguardando configuração', INDISPONIVEL: 'Indisponível', CONECTADO: 'Operacional',
-  CONEXAO_NAO_CONFIRMADA: 'Conexão não confirmada', ENVIO_PAUSADO: 'Envios pausados', RESULTADO_INCERTO: 'Resultado incerto',
+  CONEXAO_NAO_CONFIRMADA: 'Conexão não confirmada', ENVIO_PAUSADO: 'Envios pausados', RESULTADO_INCERTO: 'Resultado incerto', OPERACIONAL: 'Acesso liberado',
 } as const;
 
 export const estadosLifecycle = {
@@ -57,7 +57,7 @@ export interface ModuloEmpresa {
   lifecycle?: LifecycleModulo | null;
 }
 
-export interface DiagnosticoModulo {
+export interface DiagnosticoWhatsApp {
   conexao: string;
   observadaEm: string | null;
   automacoesConfiguradas: boolean;
@@ -67,6 +67,30 @@ export interface DiagnosticoModulo {
   aceitasPeloProvedor: number;
   falhas: number;
   incertas: number;
+}
+
+export interface DiagnosticoClickTv {
+  telas: number; online: number; offline: number; aguardandoAtivacao: number;
+  desativadas: number; playlists: number; midias: number;
+}
+
+export interface DiagnosticoLinks {
+  paginas: number; publicadas: number; linksAtivos: number;
+  visualizacoes: number; cliques: number; inicioPeriodo: string; fimPeriodo: string;
+}
+
+export type DiagnosticoModulo = DiagnosticoWhatsApp | DiagnosticoClickTv | DiagnosticoLinks;
+
+export function operacaoParaModulo(codigo: string, operacao: OperacaoModulo) {
+  if (codigo === 'CLICKWHATSAPP') return operacoes[operacao];
+  const efeitos: Record<OperacaoModulo, string> = {
+    CONCEDER: 'A empresa passa a ter o direito de uso. A habilitação pode ser feita depois.',
+    CONCEDER_E_HABILITAR: 'Concede o direito e habilita o módulo. O acesso depende da situação da empresa e das permissões.',
+    HABILITAR: 'Habilita o módulo novamente, preservando as configurações existentes.',
+    DESABILITAR: 'Suspende o acesso ao módulo e seu funcionamento externo, sem excluir os dados ou configurações.',
+    REVOGAR: 'Retira o direito de uso e desabilita o módulo, sem excluir os dados ou configurações.',
+  };
+  return { titulo: operacoes[operacao].titulo, efeito: efeitos[operacao] };
 }
 
 export interface EventoModulo {

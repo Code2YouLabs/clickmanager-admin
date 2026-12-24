@@ -58,6 +58,26 @@ describe('Módulos da empresa', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Sem direito de uso');
   });
 
+  it('exibe os três módulos e indicadores específicos do ClickTV', async () => {
+    const tv: ModuloEmpresa = { ...modulo, codigo: 'CLICKTV', nome: 'ClickTV' };
+    const links: ModuloEmpresa = { ...modulo, codigo: 'LINKS', nome: 'ClickLinks' };
+    http.expectOne(req => req.url.endsWith(base(1))).flush([modulo, tv, links]);
+    harness.detectChanges();
+    const destinos = Array.from(harness.routeNativeElement!.querySelectorAll('a[data-v2-linha]'))
+      .map(a => a.getAttribute('href'));
+    expect(destinos).toEqual(['/modulos/CLICKWHATSAPP', '/modulos/CLICKTV', '/modulos/LINKS']);
+    await harness.navigateByUrl('/modulos/CLICKTV');
+    const raiz = base(1) + '/CLICKTV';
+    http.expectOne(req => req.url.endsWith(raiz)).flush(tv);
+    http.expectOne(req => req.url.endsWith(raiz + '/diagnostico')).flush({
+      telas: 4, online: 2, offline: 1, aguardandoAtivacao: 1, desativadas: 0, playlists: 3, midias: 8,
+    });
+    http.expectOne(req => req.url.endsWith(raiz + '/historico')).flush({ itens: [], pagina: 0, tamanho: 20, temProxima: false });
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Telas cadastradas');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Automações configuradas');
+  });
+
   it('carrega detalhe, diagnóstico e auditoria e exige motivo antes da operação', async () => {
     http.expectOne(req => req.url.endsWith(base(1))).flush([modulo]);
     await harness.navigateByUrl('/modulos/CLICKWHATSAPP');

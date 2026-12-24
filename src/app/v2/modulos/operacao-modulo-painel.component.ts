@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { PainelLateralComponent } from '../painel-lateral';
 import { mensagemErro, V2Estado } from '../v2-ui';
-import { ModuloEmpresa, ModulosApi, MotivoModulo, motivos, OperacaoModulo, operacoes } from './modulos.api';
+import { ModuloEmpresa, ModulosApi, MotivoModulo, motivos, OperacaoModulo, operacaoParaModulo } from './modulos.api';
 
 export interface DadosOperacaoModulo {
   empresa: { id: number; nome: string };
@@ -19,7 +19,7 @@ export interface DadosOperacaoModulo {
   template: `
     <app-v2-painel-lateral [titulo]="acao.titulo" [contexto]="dados.empresa.nome" [fechamentoBloqueado]="salvando()">
       <form id="operacao-modulo" class="v2-painel-formulario" (submit)="$event.preventDefault(); confirmar()">
-        <p>{{ motivo.value === 'SEGURANCA' && dados.operacao === 'DESABILITAR'
+        <p>{{ dados.modulo.codigo === 'CLICKWHATSAPP' && motivo.value === 'SEGURANCA' && dados.operacao === 'DESABILITAR'
           ? 'O acesso e novos despachos serão interrompidos imediatamente. Operações externas já iniciadas continuam sob acompanhamento.'
           : acao.efeito }}</p>
         <label class="v2-painel-campo">Motivo
@@ -44,7 +44,7 @@ export class OperacaoModuloPainelComponent {
   private readonly destroy = inject(DestroyRef);
   private readonly ref = inject(MatDialogRef<OperacaoModuloPainelComponent, boolean>);
   protected readonly dados = inject<DadosOperacaoModulo>(MAT_DIALOG_DATA);
-  protected readonly acao = operacoes[this.dados.operacao];
+  protected readonly acao = operacaoParaModulo(this.dados.modulo.codigo, this.dados.operacao);
   protected readonly motivos = Object.entries(motivos).filter(([chave]) => !this.dados.seguranca || chave === 'SEGURANCA');
   protected readonly motivo = new FormControl<MotivoModulo | null>(this.dados.seguranca ? 'SEGURANCA' : null, Validators.required);
   protected readonly salvando = signal(false);
