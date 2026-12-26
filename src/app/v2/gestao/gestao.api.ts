@@ -38,6 +38,11 @@ export interface DetalheUsuario {
 export type OperacaoSeguranca = 'HABILITAR' | 'DESABILITAR' | 'REVOGAR_SESSOES' | 'SOLICITAR_RECUPERACAO';
 export type MotivoSeguranca = 'SOLICITACAO_TITULAR' | 'INCIDENTE' | 'REGULARIZACAO' | 'ADMINISTRACAO';
 
+export type ImpedimentoRecuperacao = 'IDENTIDADE_INATIVA' | 'SEM_VINCULO_EMPRESARIAL' |
+  'EMPRESA_INATIVA' | 'SEM_CREDENCIAL_LOCAL' | 'EMAIL_AUSENTE' | 'EMAIL_NAO_VERIFICADO' |
+  'EMAIL_NAO_EXCLUSIVO' | 'CANAL_EMAIL_INDISPONIVEL' |
+  'RECUPERACAO_EM_ANDAMENTO' | 'INTERVALO_RECUPERACAO';
+
 export interface SegurancaUsuario {
   versao: number;
   habilitado: boolean;
@@ -46,7 +51,10 @@ export interface SegurancaUsuario {
   ultimoLogin: string | null;
   sessoesVigentes: number;
   recuperacaoDisponivel: boolean;
+  impedimentosRecuperacao?: ImpedimentoRecuperacao[];
   desabilitacaoDisponivel?: boolean;
+  emailVerificado?: boolean;
+  canalEmailDisponivel?: boolean;
 }
 
 export type CanalRegularizacao = 'EMAIL_CADASTRADO' | 'USERNAME_CADASTRADO';
