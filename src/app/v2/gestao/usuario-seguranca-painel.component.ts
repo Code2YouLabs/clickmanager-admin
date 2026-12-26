@@ -12,7 +12,8 @@ import { PainelLateralComponent } from '../painel-lateral';
 import { V2Estado, V2Secao, mensagemErro } from '../v2-ui';
 import {
   AcaoRegularizacao, CanalRegularizacao, ComandoRegularizacao, EstadoRegularizacao,
-  GestaoApi, MotivoRegularizacao, MotivoSeguranca, OperacaoSeguranca, RegularizacaoUsuario, SegurancaUsuario,
+  EstadoEnvioRecuperacao, GestaoApi, ImpedimentoRecuperacao, MotivoRegularizacao, MotivoSeguranca,
+  OperacaoSeguranca, RegularizacaoUsuario, SegurancaUsuario,
 } from './gestao.api';
 
 type OperacaoPainel = OperacaoSeguranca | 'REGULARIZACAO_ASSISTIDA';
@@ -53,6 +54,29 @@ export class UsuarioSegurancaPainelComponent {
   protected readonly regularizacao = this.modoIsolado ? toSignal(this.reconsulta.pipe(
     switchMap(() => carregar(this.api.regularizacaoUsuario(this.dados.empresa, this.dados.id))),
   ), { initialValue: { estado: 'carregando' } as const }) : () => ({ estado: 'legado' } as const);
+
+  protected readonly motivosRecuperacao: Record<ImpedimentoRecuperacao, string> = {
+    IDENTIDADE_INATIVA: 'Usuário inativo',
+    SEM_VINCULO_EMPRESARIAL: 'Usuário sem vínculo com a empresa',
+    EMPRESA_INATIVA: 'Empresa inativa',
+    SEM_CREDENCIAL_LOCAL: 'Usuário sem senha comprovada',
+    EMAIL_AUSENTE: 'E-mail de autenticação ausente',
+    EMAIL_NAO_VERIFICADO: 'E-mail de autenticação sem verificação',
+    EMAIL_NAO_EXCLUSIVO: 'E-mail de autenticação compartilhado',
+    CANAL_EMAIL_INDISPONIVEL: 'Canal de e-mail indisponível',
+    RECUPERACAO_EM_ANDAMENTO: 'Já existe um link vigente',
+    INTERVALO_RECUPERACAO: 'Aguarde o intervalo entre solicitações',
+  };
+  protected readonly estadosEnvio: Record<EstadoEnvioRecuperacao, string> = {
+    PENDENTE: 'Aguardando envio',
+    PROCESSANDO: 'Envio em andamento',
+    FALHA_TEMPORARIA: 'Falha temporária. Aguardando nova tentativa.',
+    FALHA_DEFINITIVA: 'Envio encerrado por falha',
+    INCERTA: 'O servidor de e-mail pode ter aceitado a mensagem',
+    ACEITA_SMTP: 'Aceita pelo servidor de e-mail',
+    EXPIRADA: 'Prazo do link encerrado antes do envio',
+    INVALIDADA: 'O link deixou de estar vigente antes do envio',
+  };
 
   protected readonly estadosRegularizacao: Record<EstadoRegularizacao, string> = {
     DISPONIVEL: 'Aguardando registro', REGISTRADO: 'Aguardando aprovação', APROVADO: 'Aguardando emissão da prova',

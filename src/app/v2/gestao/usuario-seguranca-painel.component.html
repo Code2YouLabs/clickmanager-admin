@@ -48,6 +48,16 @@
                 <div><dt>Último login</dt><dd>{{ (seguranca.ultimoLogin | date:'dd/MM/yyyy HH:mm') ?? 'Sem registro confirmado' }}</dd></div>
                 <div><dt>Sessões vigentes</dt><dd>{{ seguranca.sessoesVigentes }}</dd></div>
                 <div><dt>Recuperação</dt><dd>{{ seguranca.recuperacaoDisponivel ? 'Disponível' : 'Indisponível' }}</dd></div>
+                @if (seguranca.impedimentosRecuperacao?.length) {
+                  <div class="campo-largo"><dt>Motivos da indisponibilidade</dt><dd>
+                    @for (impedimento of seguranca.impedimentosRecuperacao; track impedimento) {
+                      <div>{{ motivosRecuperacao[impedimento] }}</div>
+                    }
+                  </dd></div>
+                }
+                @if (seguranca.ultimoEnvioRecuperacao; as envio) {
+                  <div class="campo-largo"><dt>Último envio de recuperação</dt><dd>{{ estadosEnvio[envio] }}</dd></div>
+                }
               </dl>
             }
           }

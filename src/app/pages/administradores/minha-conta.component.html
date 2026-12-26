@@ -20,17 +20,17 @@
       <form class="admin-form" [formGroup]="form" (ngSubmit)="salvar()">
         <mat-form-field appearance="outline">
           <mat-label>Senha atual</mat-label>
-          <input matInput [type]="senhaAtual.visible() ? 'text' : 'password'" autocomplete="current-password" formControlName="senhaAtual" maxlength="256" required>
+          <input matInput [type]="senhaAtual.visible() ? 'text' : 'password'" autocomplete="current-password" formControlName="senhaAtual" required>
           <button matIconSuffix appPasswordVisibility="senha atual" #senhaAtual="passwordVisibility"></button>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Nova senha</mat-label>
-          <input matInput [type]="novaSenha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="novaSenha" maxlength="256" required>
+          <input matInput [type]="novaSenha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="novaSenha" required>
           <button matIconSuffix appPasswordVisibility="nova senha" #novaSenha="passwordVisibility"></button>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Confirme a nova senha</mat-label>
-          <input matInput [type]="confirmacao.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="confirmacao" maxlength="256" required>
+          <input matInput [type]="confirmacao.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="confirmacao" required>
           <button matIconSuffix appPasswordVisibility="confirmação da nova senha" #confirmacao="passwordVisibility"></button>
         </mat-form-field>
         @if (erro) { <p class="text-error" role="alert">{{ erro }}</p> }

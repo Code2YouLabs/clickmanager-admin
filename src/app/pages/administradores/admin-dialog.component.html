@@ -35,12 +35,12 @@
       <p>Use de 15 a 128 caracteres. A senha deverá ser alterada no próximo acesso.</p>
       <mat-form-field appearance="outline">
         <mat-label>{{ acao.tipo === 'novo' ? 'Senha inicial' : 'Nova senha temporária' }}</mat-label>
-        <input matInput [type]="senha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="senha" maxlength="256">
+        <input matInput [type]="senha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="senha">
         <button matIconSuffix [appPasswordVisibility]="acao.tipo === 'novo' ? 'senha inicial' : 'nova senha temporária'" #senha="passwordVisibility"></button>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Confirme a senha</mat-label>
-        <input matInput [type]="confirmacaoSenha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="confirmacaoSenha" maxlength="256">
+        <input matInput [type]="confirmacaoSenha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="confirmacaoSenha">
         <button matIconSuffix appPasswordVisibility="confirmação da senha" #confirmacaoSenha="passwordVisibility"></button>
       </mat-form-field>
     }
@@ -48,7 +48,7 @@
       <p>Ao confirmar, todas as sessões da conta alterada serão encerradas.</p>
       <mat-form-field appearance="outline">
         <mat-label>Senha da sua conta</mat-label>
-        <input matInput [type]="senhaOperador.visible() ? 'text' : 'password'" autocomplete="current-password" formControlName="senhaOperador" maxlength="256">
+        <input matInput [type]="senhaOperador.visible() ? 'text' : 'password'" autocomplete="current-password" formControlName="senhaOperador">
         <button matIconSuffix appPasswordVisibility="senha da sua conta" #senhaOperador="passwordVisibility"></button>
       </mat-form-field>
     }

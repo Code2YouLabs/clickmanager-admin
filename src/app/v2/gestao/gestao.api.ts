@@ -43,6 +43,9 @@ export type ImpedimentoRecuperacao = 'IDENTIDADE_INATIVA' | 'SEM_VINCULO_EMPRESA
   'EMAIL_NAO_EXCLUSIVO' | 'CANAL_EMAIL_INDISPONIVEL' |
   'RECUPERACAO_EM_ANDAMENTO' | 'INTERVALO_RECUPERACAO';
 
+export type EstadoEnvioRecuperacao = 'PENDENTE' | 'PROCESSANDO' | 'FALHA_TEMPORARIA' |
+  'FALHA_DEFINITIVA' | 'INCERTA' | 'ACEITA_SMTP' | 'EXPIRADA' | 'INVALIDADA';
+
 export interface SegurancaUsuario {
   versao: number;
   habilitado: boolean;
@@ -52,6 +55,7 @@ export interface SegurancaUsuario {
   sessoesVigentes: number;
   recuperacaoDisponivel: boolean;
   impedimentosRecuperacao?: ImpedimentoRecuperacao[];
+  ultimoEnvioRecuperacao?: EstadoEnvioRecuperacao;
   desabilitacaoDisponivel?: boolean;
   emailVerificado?: boolean;
   canalEmailDisponivel?: boolean;

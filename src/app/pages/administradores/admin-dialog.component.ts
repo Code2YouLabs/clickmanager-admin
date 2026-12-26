@@ -59,7 +59,7 @@ export class AdminDialogComponent {
       return;
     }
     if (tipo === 'novo' || tipo === 'senha') {
-      const tamanho = Array.from(senha).length;
+      const tamanho = Array.from(senha.normalize('NFC')).length;
       if (tamanho < 15 || tamanho > 128 || !senha.trim() || senha !== confirmacaoSenha) {
         this.erro = 'Informe uma senha de 15 a 128 caracteres e confirme o mesmo valor.';
         return;

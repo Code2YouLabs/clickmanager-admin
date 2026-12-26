@@ -32,7 +32,7 @@ export class MinhaContaComponent {
   salvar(): void {
     if (this.enviando) return;
     const { senhaAtual, novaSenha, confirmacao } = this.form.getRawValue();
-    const tamanho = Array.from(novaSenha).length;
+    const tamanho = Array.from(novaSenha.normalize('NFC')).length;
     if (this.form.invalid || tamanho < 15 || tamanho > 128 || !novaSenha.trim() || novaSenha !== confirmacao) {
       this.erro = 'Informe a senha atual e confirme uma nova senha de 15 a 128 caracteres.';
       return;
