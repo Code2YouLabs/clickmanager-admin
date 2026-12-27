@@ -52,7 +52,7 @@ export interface SegurancaUsuario {
   proprietario: boolean;
   metodos: ('SENHA' | 'GOOGLE')[];
   ultimoLogin: string | null;
-  sessoesVigentes: number;
+  sessoesVigentes?: number | null;
   recuperacaoDisponivel: boolean;
   impedimentosRecuperacao?: ImpedimentoRecuperacao[];
   ultimoEnvioRecuperacao?: EstadoEnvioRecuperacao;

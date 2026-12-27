@@ -1,6 +1,6 @@
 import { environment } from '../../../environments/environment';
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,7 +9,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { BehaviorSubject, finalize, Observable, switchMap } from 'rxjs';
 import { carregar } from '../empresas.api';
 import { PainelLateralComponent } from '../painel-lateral';
-import { V2Estado, V2Secao, mensagemErro } from '../v2-ui';
+import { V2Badge, V2Estado, V2Secao, mensagemErro } from '../v2-ui';
 import {
   AcaoRegularizacao, CanalRegularizacao, ComandoRegularizacao, EstadoRegularizacao,
   EstadoEnvioRecuperacao, GestaoApi, ImpedimentoRecuperacao, MotivoRegularizacao, MotivoSeguranca,
@@ -17,24 +17,61 @@ import {
 } from './gestao.api';
 
 type OperacaoPainel = OperacaoSeguranca | 'REGULARIZACAO_ASSISTIDA';
+type AcaoDeAcesso = 'SOLICITAR_RECUPERACAO' | 'REVOGAR_SESSOES';
 
 const operacoes: Record<OperacaoPainel, string> = {
   HABILITAR: 'Habilitar usuário',
   DESABILITAR: 'Desabilitar usuário',
-  REVOGAR_SESSOES: 'Revogar todas as sessões',
-  SOLICITAR_RECUPERACAO: 'Solicitar recuperação',
+  REVOGAR_SESSOES: 'Encerrar todas as sessões',
+  SOLICITAR_RECUPERACAO: 'Enviar link de redefinição',
   REGULARIZACAO_ASSISTIDA: 'Regularização assistida',
 };
 
+const motivosRecuperacao: Record<ImpedimentoRecuperacao, string> = {
+  IDENTIDADE_INATIVA: 'O usuário precisa estar ativo para recuperar a senha.',
+  SEM_VINCULO_EMPRESARIAL: 'O usuário precisa ter um vínculo com a empresa.',
+  EMPRESA_INATIVA: 'A empresa precisa estar ativa para permitir a recuperação.',
+  SEM_CREDENCIAL_LOCAL: 'Este usuário não possui uma senha local disponível para recuperação.',
+  EMAIL_AUSENTE: 'O usuário não tem um e-mail de autenticação cadastrado.',
+  EMAIL_NAO_VERIFICADO: 'O e-mail de autenticação precisa ser verificado antes da recuperação.',
+  EMAIL_NAO_EXCLUSIVO: 'Existe uma inconsistência no e-mail de autenticação. Confira a regularização assistida.',
+  CANAL_EMAIL_INDISPONIVEL: 'O serviço de envio de e-mails de segurança está indisponível no momento.',
+  RECUPERACAO_EM_ANDAMENTO: 'Já existe um link de recuperação vigente para este usuário.',
+  INTERVALO_RECUPERACAO: 'Aguarde o intervalo entre solicitações e atualize a consulta.',
+};
+
+const estadosEnvio: Record<EstadoEnvioRecuperacao, { texto: string; tom: 'neutro' | 'positivo' | 'atencao' }> = {
+  PENDENTE: { texto: 'Solicitação registrada, aguardando envio', tom: 'neutro' },
+  PROCESSANDO: { texto: 'Processando envio', tom: 'neutro' },
+  FALHA_TEMPORARIA: { texto: 'Falha temporária, nova tentativa programada', tom: 'atencao' },
+  FALHA_DEFINITIVA: { texto: 'Não foi possível enviar o e-mail', tom: 'atencao' },
+  INCERTA: { texto: 'Resultado do envio ainda sem confirmação', tom: 'atencao' },
+  ACEITA_SMTP: { texto: 'E-mail aceito pelo servidor', tom: 'positivo' },
+  EXPIRADA: { texto: 'Prazo de envio encerrado', tom: 'neutro' },
+  INVALIDADA: { texto: 'Link invalidado antes do fim do envio', tom: 'neutro' },
+};
+
 @Component({
-  imports: [DatePipe, FormsModule, MatButtonModule, MatCheckboxModule, PainelLateralComponent, V2Estado, V2Secao],
+  imports: [DatePipe, FormsModule, MatButtonModule, MatCheckboxModule, PainelLateralComponent, V2Badge, V2Estado, V2Secao],
   templateUrl: './usuario-seguranca-painel.component.html',
   styles: `
-    .diagnostico { display: grid; gap: 12px; }
-    dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
-    dt { color: var(--admin-text-secondary); }
+    .diagnostico, .seguranca { display: grid; gap: 14px; min-width: 0; }
+    .seguranca > section { display: grid; gap: 8px; border-top: 1px solid var(--admin-border); padding-top: 12px; }
+    h3 { margin: 0; font-size: .875rem; font-weight: 700; }
+    p { margin: 0; }
+    .texto-secundario, dt { color: var(--admin-text-secondary); }
+    .feedback { border-inline-start: 3px solid var(--admin-primary); padding: 8px 10px; }
+    .feedback[role="alert"] { border-color: var(--admin-danger); }
+    .acoes { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+    .acoes button { min-height: 44px; max-width: 100%; }
+    .motivos { display: grid; gap: 4px; margin: 0; padding-inline-start: 20px; }
+    dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin: 0; }
+    dl > div { min-width: 0; }
     dd { margin: 3px 0 0; overflow-wrap: anywhere; }
     .campo-largo { grid-column: 1 / -1; }
+    @media (max-width: 380px) {
+      .acoes > button { width: 100%; }
+    }
   `,
 })
 export class UsuarioSegurancaPainelComponent {
@@ -42,41 +79,25 @@ export class UsuarioSegurancaPainelComponent {
   private readonly api = inject(GestaoApi);
   protected readonly ref = inject(MatDialogRef<UsuarioSegurancaPainelComponent>);
   private readonly destroy = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly acaoRecuperacao = viewChild<string, ElementRef<HTMLButtonElement>>('acaoRecuperacao', { read: ElementRef });
+  private readonly acaoSessoes = viewChild<string, ElementRef<HTMLButtonElement>>('acaoSessoes', { read: ElementRef });
+  private readonly campoMotivo = viewChild<ElementRef<HTMLSelectElement>>('campoMotivo');
+  private readonly regiaoSeguranca = viewChild<ElementRef<HTMLElement>>('regiaoSeguranca');
   protected readonly modoIsolado = environment.identidadeErpIsolada;
   private readonly reconsulta = new BehaviorSubject<void>(undefined);
+  private readonly reconsultaSeguranca = new BehaviorSubject<void>(undefined);
+  private readonly reconsultaRegularizacao = new BehaviorSubject<void>(undefined);
   protected readonly detalhe = toSignal(this.reconsulta.pipe(
     switchMap(() => carregar(this.api.usuario(this.dados.empresa, this.dados.id))),
   ), { initialValue: { estado: 'carregando' } as const });
-  protected readonly seguranca = this.modoIsolado ? toSignal(this.reconsulta.pipe(
+  protected readonly seguranca = this.modoIsolado ? toSignal(this.reconsultaSeguranca.pipe(
     switchMap(() => carregar(this.api.segurancaUsuario(this.dados.empresa, this.dados.id))),
   ), { initialValue: { estado: 'carregando' } as const }) : () => ({ estado: 'legado' } as const);
 
-  protected readonly regularizacao = this.modoIsolado ? toSignal(this.reconsulta.pipe(
+  protected readonly regularizacao = this.modoIsolado ? toSignal(this.reconsultaRegularizacao.pipe(
     switchMap(() => carregar(this.api.regularizacaoUsuario(this.dados.empresa, this.dados.id))),
   ), { initialValue: { estado: 'carregando' } as const }) : () => ({ estado: 'legado' } as const);
-
-  protected readonly motivosRecuperacao: Record<ImpedimentoRecuperacao, string> = {
-    IDENTIDADE_INATIVA: 'Usuário inativo',
-    SEM_VINCULO_EMPRESARIAL: 'Usuário sem vínculo com a empresa',
-    EMPRESA_INATIVA: 'Empresa inativa',
-    SEM_CREDENCIAL_LOCAL: 'Usuário sem senha comprovada',
-    EMAIL_AUSENTE: 'E-mail de autenticação ausente',
-    EMAIL_NAO_VERIFICADO: 'E-mail de autenticação sem verificação',
-    EMAIL_NAO_EXCLUSIVO: 'E-mail de autenticação compartilhado',
-    CANAL_EMAIL_INDISPONIVEL: 'Canal de e-mail indisponível',
-    RECUPERACAO_EM_ANDAMENTO: 'Já existe um link vigente',
-    INTERVALO_RECUPERACAO: 'Aguarde o intervalo entre solicitações',
-  };
-  protected readonly estadosEnvio: Record<EstadoEnvioRecuperacao, string> = {
-    PENDENTE: 'Aguardando envio',
-    PROCESSANDO: 'Envio em andamento',
-    FALHA_TEMPORARIA: 'Falha temporária. Aguardando nova tentativa.',
-    FALHA_DEFINITIVA: 'Envio encerrado por falha',
-    INCERTA: 'O servidor de e-mail pode ter aceitado a mensagem',
-    ACEITA_SMTP: 'Aceita pelo servidor de e-mail',
-    EXPIRADA: 'Prazo do link encerrado antes do envio',
-    INVALIDADA: 'O link deixou de estar vigente antes do envio',
-  };
 
   protected readonly estadosRegularizacao: Record<EstadoRegularizacao, string> = {
     DISPONIVEL: 'Aguardando registro', REGISTRADO: 'Aguardando aprovação', APROVADO: 'Aguardando emissão da prova',
@@ -104,6 +125,7 @@ export class UsuarioSegurancaPainelComponent {
   protected readonly falha = signal('');
   protected readonly retorno = signal('');
   protected readonly erro = mensagemErro;
+  protected readonly confirmacaoAcesso = signal<AcaoDeAcesso | null>(null);
   protected readonly rotulos = operacoes;
   protected readonly motivos: [MotivoSeguranca, string][] = [
     ['SOLICITACAO_TITULAR', 'Solicitação do titular'],
@@ -115,16 +137,74 @@ export class UsuarioSegurancaPainelComponent {
   protected motivo: MotivoSeguranca | '' = '';
   protected confirmado = false;
 
-  protected disponiveis(dados: SegurancaUsuario): OperacaoSeguranca[] {
+  protected operacoesCadastro(dados: SegurancaUsuario): OperacaoSeguranca[] {
     const acoes: OperacaoSeguranca[] = [];
     if (!dados.habilitado) acoes.push('HABILITAR');
     if (dados.desabilitacaoDisponivel === true && dados.habilitado && !dados.proprietario) acoes.push('DESABILITAR');
-    acoes.push('REVOGAR_SESSOES');
-    if (dados.recuperacaoDisponivel) acoes.push('SOLICITAR_RECUPERACAO');
     return acoes;
   }
 
-  protected atualizar() { this.reconsulta.next(); }
+  protected podeRecuperar(dados: SegurancaUsuario): boolean {
+    return dados.recuperacaoDisponivel === true && !dados.impedimentosRecuperacao?.length;
+  }
+
+  protected motivosIndisponibilidade(dados: SegurancaUsuario): string[] {
+    const motivos = (dados.impedimentosRecuperacao ?? []).map(codigo =>
+      Object.hasOwn(motivosRecuperacao, codigo) ? motivosRecuperacao[codigo] : 'Motivo de indisponibilidade não reconhecido.');
+    return [...new Set(motivos)];
+  }
+
+  protected estadoEnvio(codigo: EstadoEnvioRecuperacao) {
+    return Object.hasOwn(estadosEnvio, codigo)
+      ? estadosEnvio[codigo] : { texto: 'Estado do envio não disponível', tom: 'neutro' as const };
+  }
+
+  protected metodoAutenticacao(metodo: string): string {
+    if (metodo === 'SENHA') return 'Senha';
+    if (metodo === 'GOOGLE') return 'Google';
+    return 'Método não identificado';
+  }
+
+  protected atualizar() {
+    this.reconsulta.next();
+    this.atualizarSeguranca();
+    this.reconsultaRegularizacao.next();
+  }
+
+  protected atualizarSeguranca() {
+    if (this.seguranca().estado !== 'carregando') this.reconsultaSeguranca.next();
+  }
+
+  protected abrirConfirmacao(acao: AcaoDeAcesso, dados: SegurancaUsuario) {
+    if (this.enviando() || (acao === 'SOLICITAR_RECUPERACAO' && !this.podeRecuperar(dados))) return;
+    this.redefinirConfirmacao();
+    this.operacao = '';
+    this.falha.set('');
+    this.retorno.set('');
+    this.confirmacaoAcesso.set(acao);
+    afterNextRender(() => this.campoMotivo()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected cancelarConfirmacao() {
+    const acao = this.confirmacaoAcesso();
+    this.confirmacaoAcesso.set(null);
+    this.redefinirConfirmacao();
+    afterNextRender(() => {
+      const botao = acao === 'SOLICITAR_RECUPERACAO' ? this.acaoRecuperacao() : this.acaoSessoes();
+      (botao?.nativeElement ?? this.regiaoSeguranca()?.nativeElement)?.focus();
+    }, { injector: this.injector });
+  }
+
+  protected confirmarAcesso() {
+    const acao = this.confirmacaoAcesso();
+    const diagnostico = this.seguranca();
+    if (this.enviando() || !acao || !this.motivo || !this.confirmado || diagnostico.estado !== 'pronto') return;
+    const dados = diagnostico.dados;
+    if (acao === 'SOLICITAR_RECUPERACAO' && !this.podeRecuperar(dados)) return;
+    this.executar(this.api.operarSeguranca(this.dados.empresa, this.dados.id, dados.versao, acao, this.motivo),
+      acao === 'SOLICITAR_RECUPERACAO' ? 'Solicitação registrada. Acompanhe o estado do envio.'
+        : 'Sessões encerradas para este usuário.', true);
+  }
 
   protected redefinirConfirmacao() {
     this.confirmado = false;
@@ -163,12 +243,12 @@ export class UsuarioSegurancaPainelComponent {
           : acao === 'APROVAR' ? 'Aprovação registrada.' : 'Caso registrado. Outro administrador deve aprová-lo.');
       return;
     }
-    if (this.enviando() || !operacao || !motivo || !this.confirmado || !this.disponiveis(dados).includes(operacao)) return;
+    if (this.enviando() || !operacao || !motivo || !this.confirmado || !this.operacoesCadastro(dados).includes(operacao)) return;
     this.executar(this.api.operarSeguranca(this.dados.empresa, this.dados.id, dados.versao, operacao, motivo),
-      operacao === 'SOLICITAR_RECUPERACAO' ? 'Solicitação registrada.' : 'Operação de segurança concluída.');
+      'Operação de segurança concluída.');
   }
 
-  private executar(operacao: Observable<unknown>, mensagem: string) {
+  private executar(operacao: Observable<unknown>, mensagem: string, acesso = false) {
     this.enviando.set(true);
     this.ref.disableClose = true;
     this.falha.set('');
@@ -183,17 +263,47 @@ export class UsuarioSegurancaPainelComponent {
         this.retorno.set(mensagem);
         this.operacao = '';
         this.redefinirConfirmacao();
-        this.atualizar();
+        if (acesso) {
+          this.retornarAoDiagnostico();
+        } else {
+          this.atualizar();
+        }
       },
       error: e => {
-        this.falha.set(e.error?.message || mensagemErro(e.status));
+        this.falha.set(this.erroOperacao(e.status));
         this.redefinirConfirmacao();
 
-        if (e.status === 409 || e.status === 403) {
+        if (acesso) {
+          this.retornarAoDiagnostico(e.status !== 401);
+        } else if (e.status === 409 || e.status === 403) {
           this.operacao = '';
           this.atualizar();
         }
       },
     });
+  }
+
+  private retornarAoDiagnostico(atualizar = true) {
+    const acao = this.confirmacaoAcesso();
+    this.confirmacaoAcesso.set(null);
+    if (atualizar) {
+      this.atualizarSeguranca();
+      if (acao === 'REVOGAR_SESSOES') this.reconsultaRegularizacao.next();
+    }
+    afterNextRender(() => this.regiaoSeguranca()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  private erroOperacao(status?: number): string {
+    switch (status) {
+      case 404: return 'Usuário não encontrado nesta empresa.';
+      case 409: return 'A situação do usuário mudou. Confira o diagnóstico atualizado antes de solicitar novamente.';
+      case 429: return 'Limite de solicitações atingido. Aguarde antes de tentar novamente.';
+      case 0: return 'A conexão foi interrompida. Confira o diagnóstico antes de solicitar novamente.';
+      case 503: return 'O serviço está indisponível. Confira o diagnóstico quando a conexão voltar.';
+      case 400:
+      case 401:
+      case 403: return mensagemErro(status);
+      default: return 'Não foi possível confirmar o resultado. Confira o diagnóstico antes de solicitar novamente.';
+    }
   }
 }

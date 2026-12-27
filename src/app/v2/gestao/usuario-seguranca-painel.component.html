@@ -1,168 +1,260 @@
-<app-v2-painel-lateral titulo="Usuário da empresa" [contexto]="dados.nome ?? ''" [fechamentoBloqueado]="enviando()">
-  @let cadastro = detalhe();
+@let cadastro = detalhe();
+<app-v2-painel-lateral [titulo]="cadastro.estado === 'pronto' ? cadastro.dados.usuario.nome || 'Usuário da empresa' : 'Usuário da empresa'"
+  [contexto]="dados.nome || 'Empresa #' + dados.empresa" [fechamentoBloqueado]="enviando()">
+  @let acaoAcesso = confirmacaoAcesso();
   @let diagnostico = seguranca();
   @let consultaCaso = regularizacao();
   @let caso = consultaCaso.estado === 'pronto' ? consultaCaso.dados : undefined;
-  <div class="diagnostico">
-    @switch (cadastro.estado) {
-      @case ('carregando') { <app-v2-estado titulo="Carregando usuário…" /> }
-      @case ('erro') {
-        <app-v2-estado titulo="Usuário indisponível" [descricao]="erro(cadastro.status)" [erro]="true"
-          [repetir]="cadastro.status !== 401 && cadastro.status !== 403" (tentativa)="atualizar()" />
-      }
-      @case ('pronto') {
-        @let usuario = cadastro.dados.usuario;
-        <app-v2-secao titulo="Cadastro">
-          <dl>
-            <div><dt>Identificador</dt><dd>#{{ usuario.id }}</dd></div>
-            <div><dt>Vínculo</dt><dd>{{ usuario.proprietario ? 'Proprietário' : 'Usuário da empresa' }}</dd></div>
-            <div><dt>Nome</dt><dd>{{ usuario.nome || 'Não informado' }}</dd></div>
-            <div><dt>E-mail</dt><dd>{{ usuario.email || 'Não informado' }}</dd></div>
-            <div><dt>Perfil</dt><dd>{{ usuario.perfil || 'Indisponível' }}</dd></div>
-            <div><dt>Habilitação</dt><dd>{{ usuario.habilitado ? 'Habilitado' : 'Desabilitado' }}</dd></div>
-            <div class="campo-largo"><dt>Permissões do perfil</dt><dd>{{ cadastro.dados.permissoesDoPerfil.join(', ') || 'Sem permissões administrativas entre as consultadas' }}</dd></div>
-          </dl>
-        </app-v2-secao>
-        <app-v2-secao titulo="Empresa">
-          <dl>
-            <div><dt>Cadastro</dt><dd>{{ cadastro.dados.empresaAtiva ? 'Ativo' : 'Inativo' }}</dd></div>
-            <div><dt>Acesso comercial</dt><dd>{{ cadastro.dados.acessoComercial ? 'Permitido' : 'Bloqueado' }}</dd></div>
-          </dl>
-        </app-v2-secao>
-        <app-v2-secao titulo="Segurança">
-          @switch (diagnostico.estado) {
-            @case ('legado') { <p>Métodos, último login e sessões sem dados confirmados.</p> }
-            @case ('carregando') { <app-v2-estado titulo="Carregando segurança…" /> }
-            @case ('erro') {
-              <app-v2-estado titulo="Diagnóstico de segurança indisponível" [descricao]="erro(diagnostico.status)" [erro]="true"
-                [repetir]="diagnostico.status !== 401 && diagnostico.status !== 403" (tentativa)="atualizar()" />
-            }
-            @case ('pronto') {
-              @let seguranca = diagnostico.dados;
-              <dl>
-                <div><dt>Métodos comprovados</dt><dd>
-                  @for (metodo of seguranca.metodos; track metodo) {
-                    <span>{{ metodo === 'SENHA' ? 'Senha' : 'Google' }}{{ $last ? '' : ', ' }}</span>
-                  } @empty { Sem comprovação }
-                </dd></div>
-                <div><dt>Último login</dt><dd>{{ (seguranca.ultimoLogin | date:'dd/MM/yyyy HH:mm') ?? 'Sem registro confirmado' }}</dd></div>
-                <div><dt>Sessões vigentes</dt><dd>{{ seguranca.sessoesVigentes }}</dd></div>
-                <div><dt>Recuperação</dt><dd>{{ seguranca.recuperacaoDisponivel ? 'Disponível' : 'Indisponível' }}</dd></div>
-                @if (seguranca.impedimentosRecuperacao?.length) {
-                  <div class="campo-largo"><dt>Motivos da indisponibilidade</dt><dd>
-                    @for (impedimento of seguranca.impedimentosRecuperacao; track impedimento) {
-                      <div>{{ motivosRecuperacao[impedimento] }}</div>
-                    }
-                  </dd></div>
+  @if (acaoAcesso && cadastro.estado === 'pronto') {
+    <app-v2-secao [titulo]="rotulos[acaoAcesso]">
+      <form id="confirmacao-acesso-usuario" class="v2-painel-formulario" (ngSubmit)="confirmarAcesso()">
+        @if (acaoAcesso === 'SOLICITAR_RECUPERACAO') {
+          <p>O titular poderá criar uma nova senha pelo link enviado ao e-mail de autenticação verificado. O link vale por 30 minutos a partir da emissão.</p>
+          <p class="texto-secundario">A senha atual permanece válida até a conclusão da redefinição.</p>
+        } @else {
+          <p>O usuário será desconectado de todos os dispositivos vinculados a esta conta na empresa. A senha e o vínculo com a empresa serão mantidos.</p>
+          <p class="texto-secundario">A sessão da conta Google continua sob controle do Google.</p>
+        }
+        <label class="v2-painel-campo">Motivo da operação
+          <select #campoMotivo name="motivoAcesso" [(ngModel)]="motivo" (ngModelChange)="confirmado = false" [disabled]="enviando()" required>
+            <option value="">Selecione o motivo</option>
+            @for (opcao of motivos; track opcao[0]) { <option [value]="opcao[0]">{{ opcao[1] }}</option> }
+          </select>
+        </label>
+        <mat-checkbox name="confirmadoAcesso" [(ngModel)]="confirmado" [disabled]="enviando()">
+          Confirmo a operação para este usuário
+        </mat-checkbox>
+      </form>
+    </app-v2-secao>
+  } @else {
+    <div class="diagnostico">
+      @switch (cadastro.estado) {
+        @case ('carregando') { <app-v2-estado titulo="Carregando usuário…" /> }
+        @case ('erro') {
+          <app-v2-estado titulo="Usuário indisponível" [descricao]="erro(cadastro.status)" [erro]="true"
+            [repetir]="cadastro.status !== 401 && cadastro.status !== 403" (tentativa)="atualizar()" />
+        }
+        @case ('pronto') {
+          @let usuario = cadastro.dados.usuario;
+          <div #regiaoSeguranca tabindex="-1">
+            <app-v2-secao titulo="Segurança e acesso">
+              <div class="seguranca">
+                @if (falha()) { <p class="feedback" role="alert">{{ falha() }}</p> }
+                @if (retorno()) { <p class="feedback" role="status">{{ retorno() }}</p> }
+                @switch (diagnostico.estado) {
+                  @case ('legado') {
+                    <p class="texto-secundario">As informações de segurança ainda não estão disponíveis neste ambiente.</p>
+                  }
+                  @case ('carregando') { <app-v2-estado titulo="Carregando segurança…" /> }
+                  @case ('erro') {
+                    <app-v2-estado titulo="Diagnóstico de segurança indisponível"
+                      [descricao]="diagnostico.status === 404 ? 'Usuário não encontrado nesta empresa.' : erro(diagnostico.status)" [erro]="true"
+                      [repetir]="diagnostico.status !== 401 && diagnostico.status !== 403 && diagnostico.status !== 404"
+                      (tentativa)="atualizarSeguranca()" />
+                  }
+                  @case ('pronto') {
+                    @let seguranca = diagnostico.dados;
+                    <dl>
+                      <div><dt>Situação da identidade</dt>
+                        <dd><app-v2-badge [texto]="seguranca.habilitado ? 'Habilitada' : 'Desabilitada'"
+                          [tom]="seguranca.habilitado ? 'positivo' : 'atencao'" /></dd>
+                      </div>
+                      <div><dt>Perfil empresarial</dt><dd>{{ usuario.perfil || 'Indisponível' }}</dd></div>
+                      <div><dt>Métodos comprovados</dt><dd>
+                        @for (metodo of seguranca.metodos; track metodo) {
+                          <span>{{ metodoAutenticacao(metodo) }}{{ $last ? '' : ', ' }}</span>
+                        } @empty { Sem comprovação }
+                      </dd></div>
+                      <div><dt>E-mail de autenticação</dt>
+                        <dd>{{ seguranca.emailVerificado === undefined ? 'Verificação indisponível'
+                          : seguranca.emailVerificado ? 'Verificado' : 'Não verificado' }}</dd>
+                      </div>
+                    </dl>
+                    <section aria-labelledby="recuperacao-usuario">
+                      <h3 id="recuperacao-usuario">Recuperação de senha</h3>
+                      @if (!podeRecuperar(seguranca)) {
+                        @let motivos = motivosIndisponibilidade(seguranca);
+                        @if (motivos.length) {
+                          <ul id="motivos-recuperacao" class="motivos">
+                            @for (motivo of motivos; track motivo) { <li>{{ motivo }}</li> }
+                          </ul>
+                        } @else {
+                          <p id="motivos-recuperacao" class="texto-secundario">A recuperação está indisponível para este usuário.</p>
+                        }
+                      }
+                      @if (seguranca.ultimoEnvioRecuperacao; as codigo) {
+                        @let envio = estadoEnvio(codigo);
+                        <dl>
+                          <div class="campo-largo"><dt>Último envio de recuperação</dt>
+                            <dd><app-v2-badge [texto]="envio.texto" [tom]="envio.tom" /></dd>
+                          </div>
+                        </dl>
+                      }
+                      <div class="acoes">
+                        <button #acaoRecuperacao mat-flat-button type="button"
+                          [disabled]="!podeRecuperar(seguranca) || enviando()"
+                          [attr.aria-describedby]="!podeRecuperar(seguranca) ? 'motivos-recuperacao' : null"
+                          (click)="abrirConfirmacao('SOLICITAR_RECUPERACAO', seguranca)">
+                          {{ rotulos.SOLICITAR_RECUPERACAO }}
+                        </button>
+                      </div>
+                    </section>
+                    <section aria-labelledby="sessoes-usuario">
+                      <h3 id="sessoes-usuario">Sessões</h3>
+                      <dl>
+                        <div><dt>Último acesso</dt><dd>{{ (seguranca.ultimoLogin | date:'dd/MM/yyyy HH:mm') ?? 'Sem registro confirmado' }}</dd></div>
+                        <div><dt>Sessões vigentes</dt><dd>{{ seguranca.sessoesVigentes ?? 'Indisponível' }}</dd></div>
+                      </dl>
+                      <div class="acoes">
+                        <button #acaoSessoes mat-stroked-button type="button" [disabled]="enviando()"
+                          (click)="abrirConfirmacao('REVOGAR_SESSOES', seguranca)">
+                          {{ rotulos.REVOGAR_SESSOES }}
+                        </button>
+                      </div>
+                    </section>
+                  }
                 }
-                @if (seguranca.ultimoEnvioRecuperacao; as envio) {
-                  <div class="campo-largo"><dt>Último envio de recuperação</dt><dd>{{ estadosEnvio[envio] }}</dd></div>
+                @if (diagnostico.estado === 'pronto' || diagnostico.estado === 'carregando') {
+                  <div class="acoes">
+                    <button mat-button type="button" [disabled]="enviando()"
+                      [attr.aria-disabled]="diagnostico.estado === 'carregando' ? 'true' : null"
+                      (click)="atualizarSeguranca()">
+                      Atualizar diagnóstico
+                    </button>
+                  </div>
                 }
-              </dl>
-            }
-          }
-        </app-v2-secao>
-
-        @if (diagnostico.estado === 'pronto') {
-          @if (caso && caso.estado !== 'NAO_NECESSARIA') {
-            <app-v2-secao titulo="Regularização assistida">
-              <dl>
-                <div><dt>Situação</dt><dd>{{ estadosRegularizacao[caso.estado] }}</dd></div>
-                @if (caso.expiraEm && caso.estado !== 'CONCLUIDO') {
-                  <div><dt>Validade</dt><dd>{{ caso.expiraEm | date:'dd/MM/yyyy HH:mm' }}</dd></div>
-                }
-                @if (caso.caso) { <div class="campo-largo"><dt>Caso</dt><dd>{{ caso.caso }}</dd></div> }
-                @if (caso.problema) { <div class="campo-largo"><dt>Diagnóstico</dt><dd>{{ caso.problema }}</dd></div> }
-              </dl>
+              </div>
             </app-v2-secao>
-          } @else if (consultaCaso.estado === 'erro') {
-            <app-v2-estado titulo="Regularização assistida indisponível" [descricao]="erro(consultaCaso.status)"
-              [erro]="true" [repetir]="consultaCaso.status !== 401 && consultaCaso.status !== 403" (tentativa)="atualizar()" />
-          }
-          <app-v2-secao titulo="Operações de segurança">
-            <form id="operacao-seguranca-usuario" class="v2-painel-formulario" (ngSubmit)="salvar(diagnostico.dados, caso)">
-              <label class="v2-painel-campo">Ação
-                <select name="operacao" [(ngModel)]="operacao" (ngModelChange)="redefinirConfirmacao()" [disabled]="enviando()">
-                  <option value="">Selecione</option>
-                  @if (caso?.acaoDisponivel; as acao) {
-                    <option value="REGULARIZACAO_ASSISTIDA">{{ acoesRegularizacao[acao] }}</option>
-                  }
-                  @for (acao of disponiveis(diagnostico.dados); track acao) {
-                    <option [value]="acao">{{ rotulos[acao] }}</option>
-                  }
-                </select>
-              </label>
-              @if (operacao === 'REGULARIZACAO_ASSISTIDA' && caso; as regularizacao) {
-                @switch (regularizacao.acaoDisponivel) {
-                  @case ('REGISTRAR') {
-                    <p>Confira a titularidade, o vínculo com a empresa e a evidência independente. Informe somente as referências dos registros, por exemplo SUP-123.</p>
-                    <label class="v2-painel-campo">Motivo
-                      <select name="motivoRegularizacao" [(ngModel)]="motivoRegularizacao" [disabled]="enviando()" required>
-                        <option value="">Selecione</option>
-                        @for (motivo of motivosRegularizacao; track motivo[0]) { <option [value]="motivo[0]">{{ motivo[1] }}</option> }
-                      </select>
-                    </label>
-                    <label class="v2-painel-campo">Canal cadastrado
-                      <select name="canal" [(ngModel)]="canal" [disabled]="enviando()" required>
-                        <option value="">Selecione</option>
-                        @for (opcao of regularizacao.canais; track opcao) { <option [value]="opcao">{{ canaisRegularizacao[opcao] }}</option> }
-                      </select>
-                    </label>
-                    <label class="v2-painel-campo">Referência da titularidade
-                      <input name="titularidade" [(ngModel)]="titularidade" maxlength="37" [disabled]="enviando()" required>
-                    </label>
-                    <label class="v2-painel-campo">Referência do vínculo empresarial
-                      <input name="vinculo" [(ngModel)]="vinculo" maxlength="37" [disabled]="enviando()" required>
-                    </label>
-                    <label class="v2-painel-campo">Referência da evidência independente
-                      <input name="evidencia" [(ngModel)]="evidenciaIndependente" maxlength="37" [disabled]="enviando()" required>
-                    </label>
-                  }
-                  @case ('APROVAR') {
-                    <p>Revise as evidências do caso no registro autorizado e informe a referência da decisão.</p>
-                    <label class="v2-painel-campo">Referência da aprovação
-                      <input name="aprovacao" [(ngModel)]="aprovacao" maxlength="37" [disabled]="enviando()" required>
-                    </label>
-                  }
-                  @case ('EMITIR') {
-                    <p>O ClickManager enviará uma prova de uso único ao canal aprovado. O titular deverá criar a própria senha e entrar novamente.</p>
-                  }
-                }
-                <mat-checkbox name="confirmado" [(ngModel)]="confirmado" [disabled]="enviando()">
-                  Confirmo a operação para {{ usuario.nome || '#' + usuario.id }}
-                </mat-checkbox>
-              } @else if (operacao && operacao !== 'REGULARIZACAO_ASSISTIDA') {
-                <label class="v2-painel-campo">Motivo
-                  <select name="motivo" [(ngModel)]="motivo" (ngModelChange)="confirmado = false" [disabled]="enviando()" required>
-                    <option value="">Selecione</option>
-                    @for (opcao of motivos; track opcao[0]) { <option [value]="opcao[0]">{{ opcao[1] }}</option> }
-                  </select>
-                </label>
-                @if (operacao === 'REVOGAR_SESSOES' || operacao === 'DESABILITAR') {
-                  <p>As sessões deste usuário serão encerradas.</p>
-                }
-                <mat-checkbox name="confirmado" [(ngModel)]="confirmado" [disabled]="enviando()">
-                  Confirmo a operação para {{ usuario.nome || '#' + usuario.id }}
-                </mat-checkbox>
+          </div>
+
+          <app-v2-secao titulo="Cadastro">
+            <dl>
+              <div><dt>Identificador</dt><dd>#{{ usuario.id }}</dd></div>
+              <div><dt>Vínculo</dt><dd>{{ usuario.proprietario ? 'Proprietário' : 'Usuário da empresa' }}</dd></div>
+              @if (diagnostico.estado !== 'pronto') {
+                <div><dt>Perfil empresarial</dt><dd>{{ usuario.perfil || 'Indisponível' }}</dd></div>
+                <div><dt>Habilitação cadastral</dt><dd>{{ usuario.habilitado ? 'Habilitado' : 'Desabilitado' }}</dd></div>
               }
-            </form>
+              <div><dt>E-mail cadastrado</dt><dd>{{ usuario.email || 'Não informado' }}</dd></div>
+              <div class="campo-largo"><dt>Permissões do perfil</dt><dd>{{ cadastro.dados.permissoesDoPerfil.join(', ') || 'Sem permissões administrativas entre as consultadas' }}</dd></div>
+            </dl>
           </app-v2-secao>
+          <app-v2-secao titulo="Empresa">
+            <dl>
+              <div><dt>Cadastro</dt><dd>{{ cadastro.dados.empresaAtiva ? 'Ativo' : 'Inativo' }}</dd></div>
+              <div><dt>Acesso comercial</dt><dd>{{ cadastro.dados.acessoComercial ? 'Permitido' : 'Bloqueado' }}</dd></div>
+            </dl>
+          </app-v2-secao>
+          @if (diagnostico.estado === 'pronto') {
+            @if (caso && caso.estado !== 'NAO_NECESSARIA') {
+              <app-v2-secao titulo="Regularização assistida">
+                <dl>
+                  <div><dt>Situação</dt><dd>{{ estadosRegularizacao[caso.estado] }}</dd></div>
+                  @if (caso.expiraEm && caso.estado !== 'CONCLUIDO') {
+                    <div><dt>Validade</dt><dd>{{ caso.expiraEm | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+                  }
+                  @if (caso.caso) { <div class="campo-largo"><dt>Caso</dt><dd>{{ caso.caso }}</dd></div> }
+                  @if (caso.problema) { <div class="campo-largo"><dt>Diagnóstico</dt><dd>{{ caso.problema }}</dd></div> }
+                </dl>
+              </app-v2-secao>
+            } @else if (consultaCaso.estado === 'erro') {
+              <app-v2-estado titulo="Regularização assistida indisponível" [descricao]="erro(consultaCaso.status)"
+                [erro]="true" [repetir]="consultaCaso.status !== 401 && consultaCaso.status !== 403" (tentativa)="atualizar()" />
+            }
+            @if (caso?.acaoDisponivel || operacoesCadastro(diagnostico.dados).length) {
+              <app-v2-secao titulo="Outras operações">
+                <form id="operacao-seguranca-usuario" class="v2-painel-formulario" (ngSubmit)="salvar(diagnostico.dados, caso)">
+                  <label class="v2-painel-campo">Ação
+                    <select name="operacao" [(ngModel)]="operacao" (ngModelChange)="redefinirConfirmacao()" [disabled]="enviando()">
+                      <option value="">Selecione</option>
+                      @if (caso?.acaoDisponivel; as acao) {
+                        <option value="REGULARIZACAO_ASSISTIDA">{{ acoesRegularizacao[acao] }}</option>
+                      }
+                      @for (acao of operacoesCadastro(diagnostico.dados); track acao) {
+                        <option [value]="acao">{{ rotulos[acao] }}</option>
+                      }
+                    </select>
+                  </label>
+                  @if (operacao === 'REGULARIZACAO_ASSISTIDA' && caso; as regularizacao) {
+                    @switch (regularizacao.acaoDisponivel) {
+                      @case ('REGISTRAR') {
+                        <p>Confira a titularidade, o vínculo com a empresa e a evidência independente. Informe somente as referências dos registros, por exemplo SUP-123.</p>
+                        <label class="v2-painel-campo">Motivo
+                          <select name="motivoRegularizacao" [(ngModel)]="motivoRegularizacao" [disabled]="enviando()" required>
+                            <option value="">Selecione</option>
+                            @for (motivo of motivosRegularizacao; track motivo[0]) { <option [value]="motivo[0]">{{ motivo[1] }}</option> }
+                          </select>
+                        </label>
+                        <label class="v2-painel-campo">Canal cadastrado
+                          <select name="canal" [(ngModel)]="canal" [disabled]="enviando()" required>
+                            <option value="">Selecione</option>
+                            @for (opcao of regularizacao.canais; track opcao) { <option [value]="opcao">{{ canaisRegularizacao[opcao] }}</option> }
+                          </select>
+                        </label>
+                        <label class="v2-painel-campo">Referência da titularidade
+                          <input name="titularidade" [(ngModel)]="titularidade" maxlength="37" [disabled]="enviando()" required>
+                        </label>
+                        <label class="v2-painel-campo">Referência do vínculo empresarial
+                          <input name="vinculo" [(ngModel)]="vinculo" maxlength="37" [disabled]="enviando()" required>
+                        </label>
+                        <label class="v2-painel-campo">Referência da evidência independente
+                          <input name="evidencia" [(ngModel)]="evidenciaIndependente" maxlength="37" [disabled]="enviando()" required>
+                        </label>
+                      }
+                      @case ('APROVAR') {
+                        <p>Revise as evidências do caso no registro autorizado e informe a referência da decisão.</p>
+                        <label class="v2-painel-campo">Referência da aprovação
+                          <input name="aprovacao" [(ngModel)]="aprovacao" maxlength="37" [disabled]="enviando()" required>
+                        </label>
+                      }
+                      @case ('EMITIR') {
+                        <p>O ClickManager enviará uma prova de uso único ao canal aprovado. O titular deverá criar a própria senha e entrar novamente.</p>
+                      }
+                    }
+                    <mat-checkbox name="confirmado" [(ngModel)]="confirmado" [disabled]="enviando()">
+                      Confirmo a operação para {{ usuario.nome || '#' + usuario.id }}
+                    </mat-checkbox>
+                  } @else if (operacao && operacao !== 'REGULARIZACAO_ASSISTIDA') {
+                    <label class="v2-painel-campo">Motivo
+                      <select name="motivo" [(ngModel)]="motivo" (ngModelChange)="confirmado = false" [disabled]="enviando()" required>
+                        <option value="">Selecione</option>
+                        @for (opcao of motivos; track opcao[0]) { <option [value]="opcao[0]">{{ opcao[1] }}</option> }
+                      </select>
+                    </label>
+                    @if (operacao === 'DESABILITAR') {
+                      <p>As sessões deste usuário serão encerradas.</p>
+                    }
+                    <mat-checkbox name="confirmado" [(ngModel)]="confirmado" [disabled]="enviando()">
+                      Confirmo a operação para {{ usuario.nome || '#' + usuario.id }}
+                    </mat-checkbox>
+                  }
+                </form>
+              </app-v2-secao>
+            }
+          }
         }
       }
-    }
-    @if (falha()) { <p role="alert">{{ falha() }}</p> }
-    @if (retorno()) { <p role="status">{{ retorno() }}</p> }
-  </div>
+      @if (cadastro.estado !== 'pronto' && falha()) { <p class="feedback" role="alert">{{ falha() }}</p> }
+    </div>
+  }
   <ng-container painel-rodape>
-    <button mat-button type="button" [disabled]="enviando()" (click)="ref.close()">Fechar</button>
-    @if (cadastro.estado === 'pronto' && diagnostico.estado === 'pronto' && operacao === 'REGULARIZACAO_ASSISTIDA') {
-      @if (caso?.acaoDisponivel; as acao) {
+    @if (acaoAcesso && cadastro.estado === 'pronto') {
+      <button mat-button type="button" [disabled]="enviando()" (click)="cancelarConfirmacao()">Cancelar</button>
+      <button mat-flat-button type="submit" form="confirmacao-acesso-usuario"
+        [class.admin-destructive]="acaoAcesso === 'REVOGAR_SESSOES'" [disabled]="!motivo || !confirmado || enviando()">
+        {{ enviando() ? 'Processando…' : rotulos[acaoAcesso] }}
+      </button>
+    } @else {
+      <button mat-button type="button" [disabled]="enviando()" (click)="ref.close()">Fechar</button>
+      @if (cadastro.estado === 'pronto' && diagnostico.estado === 'pronto' && operacao === 'REGULARIZACAO_ASSISTIDA') {
+        @if (caso?.acaoDisponivel; as acao) {
+          <button mat-flat-button type="submit" form="operacao-seguranca-usuario"
+            [disabled]="!podeRegularizar(caso)">{{ enviando() ? 'Executando…' : acoesRegularizacao[acao] }}</button>
+        }
+      } @else if (cadastro.estado === 'pronto' && diagnostico.estado === 'pronto' && operacao) {
         <button mat-flat-button type="submit" form="operacao-seguranca-usuario"
-          [disabled]="!podeRegularizar(caso)">{{ enviando() ? 'Executando…' : acoesRegularizacao[acao] }}</button>
+          [disabled]="!motivo || !confirmado || enviando()">{{ enviando() ? 'Executando…' : rotulos[operacao] }}</button>
       }
-    } @else if (cadastro.estado === 'pronto' && diagnostico.estado === 'pronto' && operacao) {
-      <button mat-flat-button type="submit" form="operacao-seguranca-usuario"
-        [disabled]="!motivo || !confirmado || enviando()">{{ enviando() ? 'Executando…' : rotulos[operacao] }}</button>
     }
   </ng-container>
 </app-v2-painel-lateral>
