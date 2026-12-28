@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { AuthService } from '../../services/auth.service';
 import { environment } from '../../../environments/environment';
 import { DetalheUsuario, ImpedimentoRecuperacao, SegurancaUsuario } from './gestao.api';
 import { UsuarioSegurancaPainelComponent } from './usuario-seguranca-painel.component';
@@ -32,6 +33,7 @@ describe('Segurança e acesso no painel de usuário', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { exigeReautenticacao: false } },
         { provide: MAT_DIALOG_DATA, useValue: { empresa: 12, id: 37, nome: 'Empresa de teste' } },
         { provide: MatDialogRef, useValue: ref },
       ],

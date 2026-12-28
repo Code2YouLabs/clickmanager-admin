@@ -83,3 +83,10 @@
     padding: 24px 20px;
   }
 }
+
+.mfa-configuracao { display: grid; justify-items: center; gap: 8px; margin-top: 24px; }
+.mfa-configuracao p { margin: 0; color: var(--admin-text-secondary); }
+.mfa-configuracao code { max-width: 100%; overflow-wrap: anywhere; padding: 8px; border: 1px solid var(--admin-border); }
+.mfa-configuracao img { max-width: 100%; object-fit: contain; }
+.mfa-codigos { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 8px; margin: 20px 0; }
+.mfa-codigos code { overflow-wrap: anywhere; padding: 8px; border: 1px solid var(--admin-border); }

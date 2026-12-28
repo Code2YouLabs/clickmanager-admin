@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { ContaAdmin } from '../models/conta-admin';
+import { AdminLoginResposta, ContaAdmin, EtapaAdmin } from '../models/conta-admin';
 import { ToastrService } from './toastr.service';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
@@ -24,6 +24,17 @@ export class AuthService {
   private usuarioSubject = new BehaviorSubject<Usuario | null>(null);
   readonly usuario$ = this.usuarioSubject.asObservable();
 
+  private pendente: { sessao: AdminLoginResposta; lembrar: boolean; destino: string } | null = null;
+
+  get etapaMfa(): EtapaAdmin | null {
+    return this.pendente?.sessao.etapa ?? null;
+  }
+
+  get exigeReautenticacao(): boolean {
+    const conta = this.contaSubject.value;
+    return conta?.mfaObrigatorio === true || conta?.mfaConfigurado === true;
+  }
+
   constructor(
     private authApi: AuthApiService,
     private tokenStorage: AuthTokenStorageService,
@@ -38,16 +49,69 @@ export class AuthService {
   login(email: string, password: string, lembrar = false, destino = DESTINO_ADMIN): Observable<ContaAdmin> {
     return this.authApi.login(email, password).pipe(
       map(tokens => {
-        this.tokenStorage.limparTokens();
-        lembrar ? this.tokenStorage.usarLocalStorage() : this.tokenStorage.usarSessionStorage();
-        this.tokenStorage.salvarTokens(tokens.accessToken);
-        this.initJwt();
-        this.atualizarConta(tokens.conta);
-        const rota = destinoAdmin(destino);
-        void this.router.navigateByUrl(tokens.conta.trocaObrigatoria ? entradaAdmin('/alterar-senha', rota) : rota);
+        this.receberLogin(tokens, lembrar, destino);
         return tokens.conta;
       })
     );
+  }
+
+  receberLogin(tokens: AdminLoginResposta, lembrar = false, destino = DESTINO_ADMIN): void {
+    this.limparSessao();
+    if (tokens.etapa === 'CONFIGURAR_MFA' || tokens.etapa === 'VALIDAR_MFA' || tokens.etapa === 'RECUPERAR_MFA') {
+      this.pendente = { sessao: tokens, lembrar, destino };
+      return;
+    }
+    this.pendente = null;
+    lembrar ? this.tokenStorage.usarLocalStorage() : this.tokenStorage.usarSessionStorage();
+    this.tokenStorage.salvarTokens(tokens.accessToken);
+    this.initJwt();
+    this.atualizarConta(tokens.conta);
+    const rota = destinoAdmin(destino);
+    void this.router.navigateByUrl(tokens.conta.trocaObrigatoria ? entradaAdmin('/alterar-senha', rota) : rota);
+  }
+
+  configurarMfa() {
+    return this.authApi.configurarMfa(this.provaMfa());
+  }
+
+  validarMfa(codigo: string, recuperacao: boolean) {
+    return this.authApi.validarMfa(this.provaMfa(), codigo, recuperacao).pipe(tap(tokens => {
+      const pendente = this.pendente;
+      if (pendente) this.receberLogin(tokens, pendente.lembrar, pendente.destino);
+    }));
+  }
+
+  confirmarMfa(codigo: string) {
+    return this.authApi.confirmarMfa(this.provaMfa(), codigo);
+  }
+
+  concluirMfa(sessao: AdminLoginResposta): void {
+    const pendente = this.pendente;
+    if (pendente) this.receberLogin(sessao, pendente.lembrar, pendente.destino);
+  }
+
+  cancelarMfa(): void {
+    this.pendente = null;
+  }
+
+  reautenticar(senha: string, codigo: string, metodo: string, caminho: string) {
+    return this.authApi.reautenticar(senha, codigo, metodo, caminho);
+  }
+
+  regenerarMfa(prova: string) {
+    return this.authApi.regenerarMfa(prova);
+  }
+
+  rotacionarMfa(prova: string) {
+    return this.authApi.rotacionarMfa(prova).pipe(tap(tokens => {
+      this.receberLogin(tokens);
+      void this.router.navigateByUrl('/login');
+    }));
+  }
+
+  private provaMfa(): string {
+    if (!this.pendente) throw new Error('Sessão de verificação indisponível.');
+    return this.pendente.sessao.accessToken;
   }
 
   carregarConta(): Observable<ContaAdmin | null> {
@@ -82,8 +146,9 @@ export class AuthService {
     });
   }
 
-  trocarSenha(senhaAtual: string, novaSenha: string, continuar?: string | null): Observable<void> {
-    return this.authApi.trocarSenha(senhaAtual, novaSenha).pipe(
+  trocarSenha(senhaAtual: string, novaSenha: string, continuar?: string | null, prova?: string): Observable<void> {
+    const troca = prova ? this.authApi.trocarSenha(senhaAtual, novaSenha, prova) : this.authApi.trocarSenha(senhaAtual, novaSenha);
+    return troca.pipe(
       tap(() => {
         this.encerrarSessaoLocal(continuar);
         this.toastr.success('Senha alterada. Entre novamente.');
@@ -97,6 +162,7 @@ export class AuthService {
   }
 
   private limparSessao(): void {
+    this.pendente = null;
     this.tokenStorage.limparTokens();
     this.jwtPayload = null;
     this.contaSubject.next(null);

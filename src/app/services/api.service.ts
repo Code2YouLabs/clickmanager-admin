@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, take } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -28,16 +28,16 @@ export class ApiService {
     return this.http.get<T>(url).pipe(take(1));
   }
 
-  post<T>(endpoint: string, body: any, params?: HttpParams): Observable<T> {
-    return this.http.post<T>(`${this.BASE_URL}/${endpoint}`, body, { params }).pipe(take(1));
+  post<T>(endpoint: string, body: any, params?: HttpParams, headers?: HttpHeaders): Observable<T> {
+    return this.http.post<T>(`${this.BASE_URL}/${endpoint}`, body, { params, headers }).pipe(take(1));
   }
 
-  put<T>(endpoint: string, body: any, params?: HttpParams): Observable<T> {
-    return this.http.put<T>(`${this.BASE_URL}/${endpoint}`, body, { params }).pipe(take(1));
+  put<T>(endpoint: string, body: any, params?: HttpParams, headers?: HttpHeaders): Observable<T> {
+    return this.http.put<T>(`${this.BASE_URL}/${endpoint}`, body, { params, headers }).pipe(take(1));
   }
 
-  patch<T>(endpoint: string, body: any, params?: HttpParams): Observable<T> {
-    return this.http.patch<T>(`${this.BASE_URL}/${endpoint}`, body, { params }).pipe(take(1));
+  patch<T>(endpoint: string, body: any, params?: HttpParams, headers?: HttpHeaders): Observable<T> {
+    return this.http.patch<T>(`${this.BASE_URL}/${endpoint}`, body, { params, headers }).pipe(take(1));
   }
 
   delete<T>(endpoint: string, params?: HttpParams): Observable<T> {

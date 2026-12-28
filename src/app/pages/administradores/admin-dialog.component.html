@@ -46,10 +46,18 @@
     }
     @if (emailAlterado || acao.tipo === 'senha') {
       <p>Ao confirmar, todas as sessões da conta alterada serão encerradas.</p>
+    }
+    @if (emailAlterado || acao.tipo === 'senha' || auth.exigeReautenticacao) {
       <mat-form-field appearance="outline">
         <mat-label>Senha da sua conta</mat-label>
         <input matInput [type]="senhaOperador.visible() ? 'text' : 'password'" autocomplete="current-password" formControlName="senhaOperador">
         <button matIconSuffix appPasswordVisibility="senha da sua conta" #senhaOperador="passwordVisibility"></button>
+      </mat-form-field>
+    }
+    @if (auth.exigeReautenticacao) {
+      <p>Use um código novo do autenticador. Se acabou de entrar, aguarde a próxima janela do aplicativo.</p>
+      <mat-form-field appearance="outline"><mat-label>Código do autenticador</mat-label>
+        <input matInput inputmode="numeric" autocomplete="one-time-code" formControlName="codigoOperador">
       </mat-form-field>
     }
     @if (acao.tipo === 'situacao') {
