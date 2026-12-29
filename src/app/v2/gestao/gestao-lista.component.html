@@ -24,7 +24,11 @@
 <ng-template #celula let-linha let-coluna="coluna">
   @switch (coluna) {
     @case ('titulo') {
-      <button type="button" data-v2-linha (click)="area === 'atividades' ? abrirAtividade(linha) : selecionar(linha.id)">{{ linha.titulo }}</button>
+      @if (area === 'usuarios') {
+        <a data-v2-linha [routerLink]="[linha.id]" queryParamsHandling="preserve">{{ linha.titulo }}</a>
+      } @else {
+        <button type="button" data-v2-linha (click)="area === 'atividades' ? abrirAtividade(linha) : selecionar(linha.id)">{{ linha.titulo }}</button>
+      }
       @if (linha.subtitulo) { <small data-v2-detalhe>{{ linha.subtitulo }}</small> }
     }
     @case ('empresa') {

@@ -1,13 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { signal } from '@angular/core';
+import { EmpresaContexto } from '../empresa-contexto';
 import { AuthService } from '../../services/auth.service';
 import { environment } from '../../../environments/environment';
 import { DetalheUsuario, ImpedimentoRecuperacao, SegurancaUsuario } from './gestao.api';
-import { UsuarioSegurancaPainelComponent } from './usuario-seguranca-painel.component';
+import { UsuarioDetalheComponent } from './usuario-detalhe.component';
 
-describe('Segurança e acesso no painel de usuário', () => {
+describe('Segurança e acesso na página do usuário', () => {
   const usuarioUrl = environment.apiUrl + '/api/admin/empresas/12/usuarios/37';
   const segurancaUrl = usuarioUrl + '/seguranca';
   const comandoUrl = usuarioUrl + '/operacoes-seguranca';
@@ -22,20 +23,15 @@ describe('Segurança e acesso no painel de usuário', () => {
     sessoesVigentes: 0, recuperacaoDisponivel: true, impedimentosRecuperacao: [],
     emailVerificado: true, canalEmailDisponivel: true,
   };
-  const modoAnterior = environment.identidadeErpIsolada;
-  let fixture: ComponentFixture<UsuarioSegurancaPainelComponent>;
+  let fixture: ComponentFixture<UsuarioDetalheComponent>;
   let http: HttpTestingController;
-  let ref: { close: jasmine.Spy; disableClose: boolean };
 
   beforeEach(() => {
-    environment.identidadeErpIsolada = true;
-    ref = { close: jasmine.createSpy('close'), disableClose: false };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(), provideHttpClientTesting(),
         { provide: AuthService, useValue: { exigeReautenticacao: false } },
-        { provide: MAT_DIALOG_DATA, useValue: { empresa: 12, id: 37, nome: 'Empresa de teste' } },
-        { provide: MatDialogRef, useValue: ref },
+        { provide: EmpresaContexto, useValue: { nomeUsuario: signal('') } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -43,11 +39,11 @@ describe('Segurança e acesso no painel de usuário', () => {
 
   afterEach(() => {
     http.verify();
-    environment.identidadeErpIsolada = modoAnterior;
   });
 
   function iniciar() {
-    fixture = TestBed.createComponent(UsuarioSegurancaPainelComponent);
+    fixture = TestBed.createComponent(UsuarioDetalheComponent);
+    fixture.componentRef.setInput('dados', { empresa: 12, id: 37 });
     fixture.detectChanges();
   }
 
@@ -96,7 +92,8 @@ describe('Segurança e acesso no painel de usuário', () => {
     return comando;
   }
 
-  it('distingue o zero confirmado da ausência de informação', () => {
+  it('disponibiliza a recuperação no Admin padrão e distingue zero de informação ausente', () => {
+    expect(environment.identidadeErpIsolada).toBeFalse();
     consultar();
     expect(texto()).toContain('Segurança e acesso');
     expect(texto()).toContain('Senha, Google');
@@ -163,7 +160,6 @@ describe('Segurança e acesso no painel de usuário', () => {
     expect(texto()).toContain('30 minutos a partir da emissão');
     expect(texto()).toContain('A senha atual permanece válida');
     expect(texto()).toContain('Titular de teste');
-    expect(texto()).toContain('Empresa de teste');
     expect(texto()).not.toContain('contato@example.invalid');
     expect(elemento('input[type="password"]')).toBeNull();
     botao('Cancelar').click();
@@ -182,14 +178,36 @@ describe('Segurança e acesso no painel de usuário', () => {
       operacao: 'SOLICITAR_RECUPERACAO', versao: 8, motivo: 'SOLICITACAO_TITULAR', confirmado: true,
     });
     fixture.detectChanges();
-    expect(ref.disableClose).toBeTrue();
+    expect(comando.disabled).toBeTrue();
     expect(botao('Cancelar').disabled).toBeTrue();
     envio.flush({ antes: true, depois: true, versao: 8, correlacao: 'correlacao-de-teste' });
     http.expectOne(segurancaUrl).flush({ ...diagnostico, recuperacaoDisponivel: false, ultimoEnvioRecuperacao: 'PENDENTE' });
     fixture.detectChanges();
     expect(texto()).toContain('Solicitação registrada');
     expect(texto()).not.toContain('correlacao-de-teste');
-    expect(ref.disableClose).toBeFalse();
+  });
+
+  it('solicita a verificação pelo endereço existente e mantém a recuperação bloqueada até a confirmação', async () => {
+    const verificacao = { disponivel: true, provaVigente: false,
+      destinoMascarado: 'c***@example.invalid', ultimoEnvio: null };
+    consultar({ emailVerificado: false, recuperacaoDisponivel: false,
+      impedimentosRecuperacao: ['EMAIL_NAO_VERIFICADO'], verificacaoEmail: verificacao });
+    const comando = await confirmar('Enviar verificação de e-mail');
+    expect(texto()).toContain(verificacao.destinoMascarado);
+    expect(elemento('input[type="email"]')).toBeNull();
+    comando.click();
+    const envio = http.expectOne(comandoUrl);
+    expect(envio.request.body).toEqual({
+      operacao: 'SOLICITAR_VERIFICACAO_EMAIL', versao: 8, motivo: 'SOLICITACAO_TITULAR', confirmado: true,
+    });
+    envio.flush({ antes: true, depois: true, versao: 8 });
+    http.expectOne(segurancaUrl).flush({ ...diagnostico, emailVerificado: false, recuperacaoDisponivel: false,
+      impedimentosRecuperacao: ['EMAIL_NAO_VERIFICADO'],
+      verificacaoEmail: { ...verificacao, disponivel: false, provaVigente: true, ultimoEnvio: 'PENDENTE' } });
+    fixture.detectChanges();
+    expect(botao('Enviar link de redefinição').disabled).toBeTrue();
+    expect(botao('Enviar verificação de e-mail').disabled).toBeTrue();
+    expect(texto()).toContain('Aguardando a confirmação do e-mail pelo titular');
   });
 
   it('encerra sessões pelo comando existente e atualiza as informações afetadas', async () => {
@@ -242,7 +260,7 @@ describe('Segurança e acesso no painel de usuário', () => {
     http.expectNone(comandoUrl);
   });
 
-  it('mantém uma única consulta manual e cancela a leitura ao destruir o painel', () => {
+  it('mantém uma única consulta manual e cancela a leitura ao sair da página', () => {
     consultar();
     const atualizar = botao('Atualizar diagnóstico');
     atualizar.click();

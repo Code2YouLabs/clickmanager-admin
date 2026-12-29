@@ -1,15 +1,15 @@
-import { environment } from '../../../environments/environment';
-import { DatePipe } from '@angular/common';
-import { afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { afterNextRender, Component, DestroyRef, effect, ElementRef, inject, Injector, input, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { BehaviorSubject, finalize, Observable, switchMap } from 'rxjs';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { BehaviorSubject, combineLatest, filter, finalize, map, Observable, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { carregar } from '../empresas.api';
-import { PainelLateralComponent } from '../painel-lateral';
+import { EmpresaContexto } from '../empresa-contexto';
+import { idEmpresa } from '../empresa.model';
 import { V2Badge, V2Estado, V2Secao, mensagemErro } from '../v2-ui';
 import {
   AcaoRegularizacao, CanalRegularizacao, ComandoRegularizacao, EstadoRegularizacao,
@@ -18,13 +18,14 @@ import {
 } from './gestao.api';
 
 type OperacaoPainel = OperacaoSeguranca | 'REGULARIZACAO_ASSISTIDA';
-type AcaoDeAcesso = 'SOLICITAR_RECUPERACAO' | 'REVOGAR_SESSOES' | 'EXIGIR_TROCA_SENHA';
+type AcaoDeAcesso = 'SOLICITAR_RECUPERACAO' | 'REVOGAR_SESSOES' | 'EXIGIR_TROCA_SENHA' | 'SOLICITAR_VERIFICACAO_EMAIL';
 
 const operacoes: Record<OperacaoPainel, string> = {
   HABILITAR: 'Habilitar usuário',
   DESABILITAR: 'Desabilitar usuário',
   REVOGAR_SESSOES: 'Encerrar todas as sessões',
   SOLICITAR_RECUPERACAO: 'Enviar link de redefinição',
+  SOLICITAR_VERIFICACAO_EMAIL: 'Enviar verificação de e-mail',
   REGULARIZACAO_ASSISTIDA: 'Regularização assistida',
   EXIGIR_TROCA_SENHA: 'Exigir troca de senha',
 };
@@ -54,30 +55,15 @@ const estadosEnvio: Record<EstadoEnvioRecuperacao, { texto: string; tom: 'neutro
 };
 
 @Component({
-  imports: [DatePipe, FormsModule, MatButtonModule, MatCheckboxModule, PainelLateralComponent, V2Badge, V2Estado, V2Secao],
-  templateUrl: './usuario-seguranca-painel.component.html',
-  styles: `
-    .diagnostico, .seguranca { display: grid; gap: 14px; min-width: 0; }
-    .seguranca > section { display: grid; gap: 8px; border-top: 1px solid var(--admin-border); padding-top: 12px; }
-    h3 { margin: 0; font-size: .875rem; font-weight: 700; }
-    p { margin: 0; }
-    .texto-secundario, dt { color: var(--admin-text-secondary); }
-    .feedback { border-inline-start: 3px solid var(--admin-primary); padding: 8px 10px; }
-    .feedback[role="alert"] { border-color: var(--admin-danger); }
-    .acoes { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
-    .acoes button { min-height: 44px; max-width: 100%; }
-    .motivos { display: grid; gap: 4px; margin: 0; padding-inline-start: 20px; }
-    dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin: 0; }
-    dl > div { min-width: 0; }
-    dd { margin: 3px 0 0; overflow-wrap: anywhere; }
-    .campo-largo { grid-column: 1 / -1; }
-    @media (max-width: 380px) {
-      .acoes > button { width: 100%; }
-    }
-  `,
+  selector: 'app-v2-usuario-detalhe',
+  imports: [DatePipe, NgTemplateOutlet, FormsModule, MatButtonModule, MatCheckboxModule, V2Badge, V2Estado, V2Secao],
+  templateUrl: './usuario-detalhe.component.html',
+  styleUrl: './usuario-detalhe.component.scss',
 })
-export class UsuarioSegurancaPainelComponent {
-  protected readonly dados: { empresa: number; id: number; nome?: string } = inject(MAT_DIALOG_DATA);
+export class UsuarioDetalheComponent {
+  readonly dados = input.required<{ empresa: number; id: number }>();
+  private readonly alvo = toObservable(this.dados);
+  private readonly contexto = inject(EmpresaContexto);
   private readonly api = inject(GestaoApi);
   protected readonly auth = inject(AuthService);
   protected senhaOperador = '';
@@ -89,27 +75,28 @@ export class UsuarioSegurancaPainelComponent {
   protected readonly historicoErro = signal(false);
   protected readonly maisEventos = signal(true);
   private paginaHistorico = 0;
-  protected readonly ref = inject(MatDialogRef<UsuarioSegurancaPainelComponent>);
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly acaoRecuperacao = viewChild<string, ElementRef<HTMLButtonElement>>('acaoRecuperacao', { read: ElementRef });
+  private readonly acaoVerificacao = viewChild<string, ElementRef<HTMLButtonElement>>('acaoVerificacao', { read: ElementRef });
   private readonly acaoSessoes = viewChild<string, ElementRef<HTMLButtonElement>>('acaoSessoes', { read: ElementRef });
+  private readonly acaoTroca = viewChild<string, ElementRef<HTMLButtonElement>>('acaoTroca', { read: ElementRef });
   private readonly campoMotivo = viewChild<ElementRef<HTMLSelectElement>>('campoMotivo');
+  private readonly formularioOperacao = viewChild<ElementRef<HTMLElement>>('formularioOperacao');
   private readonly regiaoSeguranca = viewChild<ElementRef<HTMLElement>>('regiaoSeguranca');
-  protected readonly modoIsolado = environment.identidadeErpIsolada;
   private readonly reconsulta = new BehaviorSubject<void>(undefined);
   private readonly reconsultaSeguranca = new BehaviorSubject<void>(undefined);
   private readonly reconsultaRegularizacao = new BehaviorSubject<void>(undefined);
-  protected readonly detalhe = toSignal(this.reconsulta.pipe(
-    switchMap(() => carregar(this.api.usuario(this.dados.empresa, this.dados.id))),
+  protected readonly detalhe = toSignal(combineLatest([this.alvo, this.reconsulta]).pipe(
+    switchMap(([alvo]) => carregar(this.api.usuario(alvo.empresa, alvo.id))),
   ), { initialValue: { estado: 'carregando' } as const });
-  protected readonly seguranca = this.modoIsolado ? toSignal(this.reconsultaSeguranca.pipe(
-    switchMap(() => carregar(this.api.segurancaUsuario(this.dados.empresa, this.dados.id))),
-  ), { initialValue: { estado: 'carregando' } as const }) : () => ({ estado: 'legado' } as const);
+  protected readonly seguranca = toSignal(combineLatest([this.alvo, this.reconsultaSeguranca]).pipe(
+    switchMap(([alvo]) => carregar(this.api.segurancaUsuario(alvo.empresa, alvo.id))),
+  ), { initialValue: { estado: 'carregando' } as const });
 
-  protected readonly regularizacao = this.modoIsolado ? toSignal(this.reconsultaRegularizacao.pipe(
-    switchMap(() => carregar(this.api.regularizacaoUsuario(this.dados.empresa, this.dados.id))),
-  ), { initialValue: { estado: 'carregando' } as const }) : () => ({ estado: 'legado' } as const);
+  protected readonly regularizacao = toSignal(combineLatest([this.alvo, this.reconsultaRegularizacao]).pipe(
+    switchMap(([alvo]) => carregar(this.api.regularizacaoUsuario(alvo.empresa, alvo.id))),
+  ), { initialValue: { estado: 'carregando' } as const });
 
   protected readonly estadosRegularizacao: Record<EstadoRegularizacao, string> = {
     DISPONIVEL: 'Aguardando registro', REGISTRADO: 'Aguardando aprovação', APROVADO: 'Aguardando emissão da prova',
@@ -150,6 +137,14 @@ export class UsuarioSegurancaPainelComponent {
   protected motivo: MotivoSeguranca | '' = '';
   protected confirmado = false;
 
+  constructor() {
+    effect(() => {
+      const cadastro = this.detalhe();
+      this.contexto.nomeUsuario.set(cadastro.estado === 'pronto' ? cadastro.dados.usuario.nome || '' : '');
+    });
+    this.destroy.onDestroy(() => this.contexto.nomeUsuario.set(''));
+  }
+
   protected operacoesCadastro(dados: SegurancaUsuario): OperacaoSeguranca[] {
     const acoes: OperacaoSeguranca[] = [];
     if (!dados.habilitado) acoes.push('HABILITAR');
@@ -162,7 +157,10 @@ export class UsuarioSegurancaPainelComponent {
   }
 
   protected motivosIndisponibilidade(dados: SegurancaUsuario): string[] {
-    const motivos = (dados.impedimentosRecuperacao ?? []).map(codigo =>
+    const impedimentos = dados.impedimentosRecuperacao ?? [];
+    const motivos = impedimentos
+      .filter(codigo => codigo !== 'EMAIL_NAO_VERIFICADO' || !impedimentos.includes('EMAIL_AUSENTE'))
+      .map(codigo =>
       Object.hasOwn(motivosRecuperacao, codigo) ? motivosRecuperacao[codigo] : 'Motivo de indisponibilidade não reconhecido.');
     return [...new Set(motivos)];
   }
@@ -189,8 +187,7 @@ export class UsuarioSegurancaPainelComponent {
   }
 
   protected abrirConfirmacao(acao: AcaoDeAcesso, dados: SegurancaUsuario) {
-    if (this.enviando() || (acao === 'SOLICITAR_RECUPERACAO' && !this.podeRecuperar(dados))
-      || (acao === 'EXIGIR_TROCA_SENHA' && !dados.exigenciaTrocaDisponivel)) return;
+    if (this.enviando() || !this.acaoDisponivel(acao, dados)) return;
     this.redefinirConfirmacao();
     this.operacao = '';
     this.falha.set('');
@@ -204,7 +201,13 @@ export class UsuarioSegurancaPainelComponent {
     this.confirmacaoAcesso.set(null);
     this.redefinirConfirmacao();
     afterNextRender(() => {
-      const botao = acao === 'SOLICITAR_RECUPERACAO' ? this.acaoRecuperacao() : this.acaoSessoes();
+      const botoes = {
+        SOLICITAR_RECUPERACAO: this.acaoRecuperacao,
+        SOLICITAR_VERIFICACAO_EMAIL: this.acaoVerificacao,
+        EXIGIR_TROCA_SENHA: this.acaoTroca,
+        REVOGAR_SESSOES: this.acaoSessoes,
+      };
+      const botao = acao ? botoes[acao]() : undefined;
       (botao?.nativeElement ?? this.regiaoSeguranca()?.nativeElement)?.focus();
     }, { injector: this.injector });
   }
@@ -214,12 +217,25 @@ export class UsuarioSegurancaPainelComponent {
     const diagnostico = this.seguranca();
     if (this.enviando() || !acao || !this.motivo || !this.confirmado || !this.reauthPronta() || diagnostico.estado !== 'pronto') return;
     const dados = diagnostico.dados;
-    if ((acao === 'SOLICITAR_RECUPERACAO' && !this.podeRecuperar(dados)) ||
-      (acao === 'EXIGIR_TROCA_SENHA' && !dados.exigenciaTrocaDisponivel)) return;
+    if (!this.acaoDisponivel(acao, dados)) return;
     const motivo = this.motivo;
-    this.executar(this.proteger('operacoes-seguranca', prova => this.api.operarSeguranca(this.dados.empresa, this.dados.id, dados.versao, acao, motivo, prova)),
-      acao === 'SOLICITAR_RECUPERACAO' ? 'Solicitação registrada. Acompanhe o estado do envio.'
-        : acao === 'EXIGIR_TROCA_SENHA' ? 'Troca de senha exigida. O titular deverá recuperar o acesso.' : 'Sessões encerradas para este usuário.', true);
+    const mensagens: Record<AcaoDeAcesso, string> = {
+      SOLICITAR_RECUPERACAO: 'Solicitação registrada. Acompanhe o estado do envio.',
+      SOLICITAR_VERIFICACAO_EMAIL: 'Verificação solicitada. Após a confirmação pelo titular, atualize o diagnóstico para liberar a recuperação.',
+      EXIGIR_TROCA_SENHA: 'Troca de senha exigida. O titular deverá recuperar o acesso.',
+      REVOGAR_SESSOES: 'Sessões encerradas para este usuário.',
+    };
+    this.executar(this.proteger('operacoes-seguranca', prova => this.api.operarSeguranca(this.dados().empresa, this.dados().id, dados.versao, acao, motivo, prova)),
+      mensagens[acao], true);
+  }
+
+  private acaoDisponivel(acao: AcaoDeAcesso, dados: SegurancaUsuario): boolean {
+    switch (acao) {
+      case 'SOLICITAR_RECUPERACAO': return this.podeRecuperar(dados);
+      case 'SOLICITAR_VERIFICACAO_EMAIL': return dados.verificacaoEmail?.disponivel === true;
+      case 'EXIGIR_TROCA_SENHA': return dados.exigenciaTrocaDisponivel === true;
+      case 'REVOGAR_SESSOES': return true;
+    }
   }
 
   protected redefinirConfirmacao() {
@@ -237,11 +253,19 @@ export class UsuarioSegurancaPainelComponent {
     this.codigoOperador = '';
   }
 
-  protected alternarCancelamento() {
-    const novo = !this.cancelarCaso;
+  protected iniciarOperacao(operacao: OperacaoPainel, cancelarCaso = false) {
     this.redefinirConfirmacao();
-    this.cancelarCaso = novo;
-    this.operacao = 'REGULARIZACAO_ASSISTIDA';
+    this.falha.set('');
+    this.retorno.set('');
+    this.operacao = operacao;
+    this.cancelarCaso = cancelarCaso;
+    afterNextRender(() => this.formularioOperacao()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected cancelarOperacao() {
+    this.operacao = '';
+    this.redefinirConfirmacao();
+    afterNextRender(() => this.regiaoSeguranca()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected podeRegularizar(dados?: RegularizacaoUsuario): boolean {
@@ -269,13 +293,13 @@ export class UsuarioSegurancaPainelComponent {
       }
       if (acao === 'APROVAR') comando.aprovacao = this.aprovacao;
       if (acao === 'REGISTRAR' && this.canal === 'NOVO_EMAIL') comando.novoEmail = this.novoEmail;
-      this.executar(this.proteger('regularizacao-assistida', prova => this.api.operarRegularizacao(this.dados.empresa, this.dados.id, comando, prova)),
+      this.executar(this.proteger('regularizacao-assistida', prova => this.api.operarRegularizacao(this.dados().empresa, this.dados().id, comando, prova)),
         acao === 'EMITIR' ? 'Solicitação de envio registrada. Aguarde a conclusão pelo titular.'
           : acao === 'APROVAR' ? 'Aprovação registrada.' : acao === 'CANCELAR' ? 'Regularização cancelada.' : 'Caso registrado. Outro administrador deve aprová-lo.');
       return;
     }
     if (this.enviando() || !operacao || !motivo || !this.confirmado || !this.operacoesCadastro(dados).includes(operacao)) return;
-    this.executar(this.proteger('operacoes-seguranca', prova => this.api.operarSeguranca(this.dados.empresa, this.dados.id, dados.versao, operacao, motivo, prova)),
+    this.executar(this.proteger('operacoes-seguranca', prova => this.api.operarSeguranca(this.dados().empresa, this.dados().id, dados.versao, operacao, motivo, prova)),
       'Operação de segurança concluída.');
   }
 
@@ -290,7 +314,7 @@ export class UsuarioSegurancaPainelComponent {
     this.senhaOperador = '';
     this.codigoOperador = '';
     return this.auth.reautenticar(senha, codigo, 'POST',
-      `/api/admin/empresas/${this.dados.empresa}/usuarios/${this.dados.id}/${sufixo}`)
+      `/api/admin/empresas/${this.dados().empresa}/usuarios/${this.dados().id}/${sufixo}`)
       .pipe(switchMap(({ prova }) => operar(prova)));
   }
 
@@ -300,7 +324,7 @@ export class UsuarioSegurancaPainelComponent {
     if (!this.maisEventos()) return;
     this.historicoCarregando.set(true);
     this.historicoErro.set(false);
-    this.api.historicoSeguranca(this.dados.empresa, this.dados.id, this.paginaHistorico).pipe(
+    this.api.historicoSeguranca(this.dados().empresa, this.dados().id, this.paginaHistorico).pipe(
       takeUntilDestroyed(this.destroy), finalize(() => this.historicoCarregando.set(false))).subscribe({
       next: eventos => {
         this.eventos.update(anteriores => [...(anteriores ?? []), ...eventos]);
@@ -315,7 +339,8 @@ export class UsuarioSegurancaPainelComponent {
     const nomes: Record<string,string> = {
       RECUPERACAO_SOLICITADA: 'Recuperação solicitada', SENHA_RECUPERADA: 'Senha redefinida',
       SENHA_ALTERADA: 'Senha alterada', SESSOES_REVOGADAS: 'Sessões encerradas', TROCA_SENHA_EXIGIDA: 'Troca de senha exigida',
-      EMAIL_ALTERADO: 'E-mail alterado', REGULARIZACAO_REGISTRADA: 'Regularização registrada',
+      EMAIL_ALTERADO: 'E-mail alterado', EMAIL_VERIFICADO: 'E-mail verificado', ENVIO_VERIFICAR_EMAIL: 'Envio de verificação de e-mail',
+      REGULARIZACAO_REGISTRADA: 'Regularização registrada',
       REGULARIZACAO_APROVADA: 'Regularização aprovada', REGULARIZACAO_CONCLUIDA: 'Regularização concluída',
       REGULARIZACAO_CANCELADA: 'Regularização cancelada', EMAIL_ASSISTIDO_PROVA_EMITIDA: 'Verificação de novo e-mail solicitada',
       EMAIL_ASSISTIDO_ALTERADO: 'E-mail de acesso regularizado', EMAIL_ASSISTIDO_AVISO_ANTERIOR: 'Aviso ao e-mail anterior', ENVIO: 'Envio de mensagem'
@@ -325,13 +350,11 @@ export class UsuarioSegurancaPainelComponent {
 
   private executar(operacao: Observable<unknown>, mensagem: string, acesso = false) {
     this.enviando.set(true);
-    this.ref.disableClose = true;
     this.falha.set('');
     this.retorno.set('');
     operacao.pipe(
       takeUntilDestroyed(this.destroy), finalize(() => {
         this.enviando.set(false);
-        this.ref.disableClose = false;
       }),
     ).subscribe({
       next: () => {
@@ -381,4 +404,27 @@ export class UsuarioSegurancaPainelComponent {
       default: return 'Não foi possível confirmar o resultado. Confira o diagnóstico antes de solicitar novamente.';
     }
   }
+}
+
+@Component({
+  imports: [UsuarioDetalheComponent, V2Estado],
+  template: `
+    @for (alvo of alvos(); track alvo.chave) {
+      <app-v2-usuario-detalhe [dados]="alvo" />
+    } @empty {
+      <app-v2-estado titulo="Usuário não encontrado" [erro]="true" />
+    }
+  `,
+})
+export class UsuarioDetalheRotaComponent {
+  private readonly rota = inject(ActivatedRoute);
+  protected readonly alvos = toSignal(inject(Router).events.pipe(
+    filter(evento => evento instanceof NavigationEnd),
+    startWith(null),
+    map(() => {
+      const empresa = idEmpresa(this.rota.parent?.snapshot.paramMap.get('empresaId') ?? null);
+      const id = idEmpresa(this.rota.snapshot.paramMap.get('usuarioId'));
+      return empresa === null || id === null ? [] : [{ empresa, id, chave: empresa + '/' + id }];
+    }),
+  ), { requireSync: true });
 }

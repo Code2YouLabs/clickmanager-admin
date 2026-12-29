@@ -35,7 +35,7 @@ export interface DetalheUsuario {
   sessoes: string;
 }
 
-export type OperacaoSeguranca = 'HABILITAR' | 'DESABILITAR' | 'REVOGAR_SESSOES' | 'SOLICITAR_RECUPERACAO' | 'EXIGIR_TROCA_SENHA';
+export type OperacaoSeguranca = 'HABILITAR' | 'DESABILITAR' | 'REVOGAR_SESSOES' | 'SOLICITAR_RECUPERACAO' | 'EXIGIR_TROCA_SENHA' | 'SOLICITAR_VERIFICACAO_EMAIL';
 export type MotivoSeguranca = 'SOLICITACAO_TITULAR' | 'INCIDENTE' | 'REGULARIZACAO' | 'ADMINISTRACAO';
 
 export type ImpedimentoRecuperacao = 'IDENTIDADE_INATIVA' | 'SEM_VINCULO_EMPRESARIAL' |
@@ -47,6 +47,12 @@ export type EstadoEnvioRecuperacao = 'PENDENTE' | 'PROCESSANDO' | 'FALHA_TEMPORA
   'FALHA_DEFINITIVA' | 'INCERTA' | 'ACEITA_SMTP' | 'EXPIRADA' | 'INVALIDADA';
 
 export interface SegurancaUsuario {
+  verificacaoEmail?: {
+    disponivel: boolean;
+    provaVigente: boolean;
+    destinoMascarado: string | null;
+    ultimoEnvio: EstadoEnvioRecuperacao | null;
+  };
   versao: number;
   habilitado: boolean;
   proprietario: boolean;
