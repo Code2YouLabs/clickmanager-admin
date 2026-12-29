@@ -18,7 +18,6 @@ import { ColunaV2, V2Lista } from '../v2-lista';
 import { carregarListaPaginada } from '../v2-lista-paginada';
 import { V2Badge, V2Busca, V2Estado, mensagemErro } from '../v2-ui';
 import { ChamadoPainelComponent } from './chamado-painel.component';
-import { UsuarioSegurancaPainelComponent } from './usuario-seguranca-painel.component';
 import { AcompanhamentoPainelComponent } from './acompanhamento-painel.component';
 import { AreaGestao, FiltrosGestao, GestaoApi, RegistroGestao, categoriaChamado, categoriasAcompanhamento,
   prioridadeChamado, rotuloGestao, statusChamado, tiposAtividade } from './gestao.api';
@@ -128,9 +127,12 @@ export class GestaoListaComponent {
       distinctUntilChanged((a, b) => a.id === b.id && a.empresa === b.empresa),
       switchMap(({ id, empresa }) => {
         if (id === null || (this.contextual && empresa === null) || this.area === 'atividades') return EMPTY;
-        const ref = this.area === 'chamados'
-          ? this.painel.abrir(ChamadoPainelComponent, { data: { empresa, id }, largura: 'amplo' })
-          : this.painel.abrir(UsuarioSegurancaPainelComponent, { data: { empresa: empresa!, id, nome: this.contexto.empresa()?.nome } });
+        if (this.area === 'usuarios') {
+          void this.router.navigate([id], { relativeTo: this.rota, queryParamsHandling: 'merge',
+            queryParams: { gestao_usuarios_id: null }, replaceUrl: true });
+          return EMPTY;
+        }
+        const ref = this.painel.abrir(ChamadoPainelComponent, { data: { empresa, id }, largura: 'amplo' });
         return ref.afterClosed().pipe(tap(() => {
           if (this.selecionado().id === id && this.selecionado().empresa === empresa) {
             this.alterar({ id: null });

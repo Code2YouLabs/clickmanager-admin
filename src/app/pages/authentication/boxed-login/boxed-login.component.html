@@ -6,6 +6,7 @@
         <app-branding></app-branding>
       </div>
 
+      @if (!etapa) {
       <div class="text-center login-heading">
         <h1>ClickManager Admin</h1>
         <p>Entre com sua conta de administrador.</p>
@@ -45,6 +46,52 @@
           {{ carregando ? 'Entrando...' : 'Entrar no admin' }}
         </button>
       </form>
+      } @else if (sessaoConfirmada) {
+        <div class="login-heading">
+          <h1 #tituloMfa tabindex="-1">Códigos de recuperação</h1>
+          <p>Guarde estes códigos em um local seguro. Cada código pode ser usado uma única vez.</p>
+        </div>
+        <div class="mfa-codigos" aria-label="Códigos de recuperação">
+          @for (item of codigosRecuperacao; track item) { <code>{{ item }}</code> }
+        </div>
+        <mat-checkbox [(ngModel)]="codigosGuardados">Guardei meus códigos em um local seguro.</mat-checkbox>
+        <button mat-flat-button type="button" class="login-submit" [disabled]="!codigosGuardados" (click)="concluirConfiguracao()">Acessar o Admin</button>
+      } @else {
+        <div class="login-heading">
+          @if (etapa === 'VALIDAR_MFA') {
+            <h1 #tituloMfa tabindex="-1">Verificação em duas etapas</h1>
+            <p>{{ recuperacao ? 'Use um dos seus códigos de recuperação.' : 'Informe o código atual do seu aplicativo autenticador.' }}</p>
+          } @else {
+            <h1 #tituloMfa tabindex="-1">{{ etapa === 'RECUPERAR_MFA' ? 'Configurar novo autenticador' : 'Configure a autenticação em duas etapas' }}</h1>
+            <p>Adicione sua conta ao aplicativo autenticador pelo QR Code ou pela chave manual. Confirme com o código gerado pelo aplicativo.</p>
+          }
+        </div>
+        @if (configuracao; as dados) {
+          <div class="mfa-configuracao">
+            @if (dados.qrCode) { <img [src]="dados.qrCode" width="192" height="192" alt="QR Code para configurar o autenticador"> }
+            <p>Chave manual</p>
+            <code>{{ dados.segredo }}</code>
+          </div>
+        }
+        @if (etapa === 'VALIDAR_MFA' || configuracao) {
+          <form class="login-form" (ngSubmit)="confirmarSegundoFator()" #mfaForm="ngForm">
+            <mat-form-field appearance="outline" class="login-field">
+              <mat-label>{{ recuperacao ? 'Código de recuperação' : 'Código do autenticador' }}</mat-label>
+              <input matInput name="codigo" [(ngModel)]="codigo" [attr.inputmode]="recuperacao ? 'text' : 'numeric'" autocomplete="one-time-code" required>
+            </mat-form-field>
+            @if (erroMfa) { <p role="alert" class="text-error">{{ erroMfa }}</p> }
+            <button mat-flat-button class="login-submit" type="submit" [disabled]="carregando || !mfaForm.valid">{{ carregando ? 'Verificando…' : 'Confirmar código' }}</button>
+          </form>
+          @if (etapa === 'VALIDAR_MFA') {
+            <button mat-button type="button" class="login-submit" [disabled]="carregando" (click)="alterarMetodo()">{{ recuperacao ? 'Usar aplicativo autenticador' : 'Usar código de recuperação' }}</button>
+          }
+        } @else {
+          @if (erroMfa) { <p role="alert" class="text-error">{{ erroMfa }}</p> }
+          @if (carregando) { <p role="status">Preparando o autenticador…</p> }
+          @else { <button mat-flat-button type="button" class="login-submit" (click)="iniciarConfiguracao()">Preparar autenticador</button> }
+        }
+        <button mat-button type="button" class="login-submit" [disabled]="carregando" (click)="voltarLogin()">Voltar ao login</button>
+      }
     </mat-card-content>
   </mat-card>
 </main>

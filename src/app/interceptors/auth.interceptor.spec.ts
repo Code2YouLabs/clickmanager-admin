@@ -100,6 +100,19 @@ describe('AuthInterceptor', () => {
     request.flush({});
   });
 
+  it('usa prova restrita somente no desafio MFA, sem encerrar sessão em código rejeitado', () => {
+    const desafio = api + '/api/admin/auth/mfa/validar';
+    http.post(desafio, {}, { headers: { Authorization: 'Bearer prova-restrita-sintetica' } }).subscribe({ error: error => expect(error.status).toBe(401) });
+    const request = requests.expectOne(desafio);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer prova-restrita-sintetica');
+    request.flush(null, { status: 401, statusText: 'Unauthorized' });
+    expect(auth.encerrarSessaoLocal).not.toHaveBeenCalled();
+    http.get(empresas, { headers: { Authorization: 'Bearer prova-restrita-sintetica' } }).subscribe();
+    const leitura = requests.expectOne(empresas);
+    expect(leitura.request.headers.get('Authorization')).toBe('Bearer ' + token);
+    leitura.flush([]);
+  });
+
   it('não cria Authorization quando não há sessão', () => {
     storage.getToken.and.returnValue(null);
     http.get(empresas).subscribe();

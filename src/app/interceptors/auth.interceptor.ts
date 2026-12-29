@@ -34,15 +34,17 @@ export class AuthInterceptor implements HttpInterceptor {
     }
 
     const token = this.tokenStorage.getToken();
-    const request = token ? req.clone({
-      setHeaders: { Authorization: `Bearer ${token}` },
+    const desafioMfa = req.method === 'POST' && /\/api\/admin\/auth\/mfa\/(configurar|confirmar|validar)$/.test(new URL(req.url, this.document.baseURI).pathname);
+    const authorization = desafioMfa ? req.headers.get('Authorization') : null;
+    const request = authorization || token ? req.clone({
+      setHeaders: { Authorization: authorization ?? `Bearer ${token}` },
       // The protected API returns data directly. Do not forward a bearer through redirects.
       redirect: 'error',
-    }) : req;
+    }) : req.headers.has('Authorization') ? req.clone({ headers: req.headers.delete('Authorization') }) : req;
 
     return next.handle(request).pipe(
       catchError((error: HttpErrorResponse) => {
-        if (error.status === 401 && token === this.tokenStorage.getToken()) {
+        if (error.status === 401 && !authorization && token === this.tokenStorage.getToken()) {
           this.authService.encerrarSessaoLocal();
         }
 

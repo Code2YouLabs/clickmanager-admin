@@ -41,6 +41,7 @@ describe('Gerenciamento de administradores', () => {
         providers: [
           { provide: MAT_DIALOG_DATA, useValue: tipo === 'novo' ? { tipo } : { tipo, conta } },
           { provide: AdministradoresService, useValue: api },
+          { provide: AuthService, useValue: { exigeReautenticacao: false } },
           { provide: MatDialogRef, useValue: jasmine.createSpyObj('MatDialogRef', ['close']) },
         ]
       });
@@ -56,12 +57,12 @@ describe('Gerenciamento de administradores', () => {
       switch (tipo) {
         case 'novo': expect(api.criar).toHaveBeenCalledOnceWith({
           nome: conta.nome, email: 'novo@example.test', senha: 'frase sintetica 99', ativo: true,
-        }); break;
+        }, undefined); break;
         case 'editar': expect(api.editar).toHaveBeenCalledOnceWith(conta.id, {
           nome: conta.nome, email: 'novo@example.test', confirmado: true, senhaOperador: 'fixture atual',
-        }); break;
-        case 'situacao': expect(api.situacao).toHaveBeenCalledOnceWith(conta.id, false); break;
-        case 'senha': expect(api.redefinir).toHaveBeenCalledOnceWith(conta.id, 'fixture atual', 'frase sintetica 99'); break;
+        }, undefined); break;
+        case 'situacao': expect(api.situacao).toHaveBeenCalledOnceWith(conta.id, false, undefined); break;
+        case 'senha': expect(api.redefinir).toHaveBeenCalledOnceWith(conta.id, 'fixture atual', 'frase sintetica 99', undefined); break;
       }
     });
   }

@@ -38,9 +38,11 @@ function comparacao(detalhe: DetalheAuditoria) {
     depois = (dados['depois'] as CamposAuditoria) ?? {};
     rotulos = camposModulo;
   } else if (detalhe.evento.acao === 'USUARIO_EMPRESA_SEGURANCA') {
-    antes = { habilitado: dados['habilitadoAntes'] as boolean | null };
-    depois = { habilitado: dados['habilitadoDepois'] as boolean | null };
-    rotulos = { habilitado: 'Habilitação da conta' };
+    antes = { habilitado: dados['habilitadoAntes'] as boolean | null,
+      trocaSenhaObrigatoria: dados['trocaSenhaObrigatoriaAntes'] as boolean | null };
+    depois = { habilitado: dados['habilitadoDepois'] as boolean | null,
+      trocaSenhaObrigatoria: dados['trocaSenhaObrigatoriaDepois'] as boolean | null };
+    rotulos = { habilitado: 'Habilitação da conta', trocaSenhaObrigatoria: 'Troca de senha obrigatória' };
   } else if (['CHAMADO_STATUS_ALTERADO', 'LEAD_STATUS_ALTERADO'].includes(detalhe.evento.acao)) {
     antes = { status: dados['statusAnterior'] as string | null };
     depois = { status: dados['status'] as string | null };

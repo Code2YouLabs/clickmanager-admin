@@ -3,8 +3,9 @@ import { PainelLateralComponent } from '../../v2/painel-lateral';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { finalize, Observable } from 'rxjs';
+import { finalize, Observable, of, switchMap } from 'rxjs';
 import { MaterialModule } from '../../material.module';
+import { AuthService } from '../../services/auth.service';
 import { ContaAdmin } from '../../models/conta-admin';
 import { AdministradoresService } from './administradores.service';
 import { PasswordVisibilityComponent } from '../../ui/password-visibility';
@@ -23,12 +24,14 @@ export class AdminDialogComponent {
   readonly conta = this.acao.tipo === 'novo' ? null : this.acao.conta;
   private readonly dialog = inject<MatDialogRef<AdminDialogComponent, { emailAlterado: boolean }>>(MatDialogRef);
   private readonly api = inject(AdministradoresService);
+  readonly auth = inject(AuthService);
   readonly form = inject(NonNullableFormBuilder).group({
     nome: [this.conta?.nome ?? '', [Validators.required, Validators.maxLength(150)]],
     email: [this.conta?.email ?? '', [Validators.required, Validators.email, Validators.maxLength(254)]],
     senha: '',
     confirmacaoSenha: '',
     senhaOperador: '',
+    codigoOperador: '',
     confirmado: false,
     ativo: true,
   });
@@ -51,7 +54,7 @@ export class AdminDialogComponent {
 
   salvar(): void {
     if (this.enviando) return;
-    const { nome, email, senha, confirmacaoSenha, senhaOperador, confirmado, ativo } = this.form.getRawValue();
+    const { nome, email, senha, confirmacaoSenha, senhaOperador, codigoOperador, confirmado, ativo } = this.form.getRawValue();
     const tipo = this.acao.tipo;
     if ((tipo === 'novo' || tipo === 'editar') && !this.form.valid) {
       this.form.markAllAsTouched();
@@ -59,7 +62,7 @@ export class AdminDialogComponent {
       return;
     }
     if (tipo === 'novo' || tipo === 'senha') {
-      const tamanho = Array.from(senha).length;
+      const tamanho = Array.from(senha.normalize('NFC')).length;
       if (tamanho < 15 || tamanho > 128 || !senha.trim() || senha !== confirmacaoSenha) {
         this.erro = 'Informe uma senha de 15 a 128 caracteres e confirme o mesmo valor.';
         return;
@@ -75,14 +78,27 @@ export class AdminDialogComponent {
       return;
     }
 
-    let requisicao: Observable<unknown>;
-    switch (this.acao.tipo) {
-      case 'novo': requisicao = this.api.criar({ nome, email, senha, ativo }); break;
-      case 'editar': requisicao = this.api.editar(this.acao.conta.id,
-        { nome, email, confirmado, ...(emailAlterado ? { senhaOperador } : {}) }); break;
-      case 'situacao': requisicao = this.api.situacao(this.acao.conta.id, !this.acao.conta.ativo); break;
-      case 'senha': requisicao = this.api.redefinir(this.acao.conta.id, senhaOperador, senha); break;
+    if (this.auth.exigeReautenticacao && (!senhaOperador || !codigoOperador)) {
+      this.erro = 'Informe sua senha e o código do autenticador.';
+      return;
     }
+    const id = this.conta?.id;
+    const caminho = '/api/admin/usuarios' + (tipo === 'novo' ? '' : '/' + id + (tipo === 'situacao' ? '/ativo' : tipo === 'senha' ? '/senha' : ''));
+    const metodo = tipo === 'novo' ? 'POST' : tipo === 'situacao' ? 'PATCH' : 'PUT';
+    const autorizado: Observable<string | undefined> = this.auth.exigeReautenticacao
+      ? this.auth.reautenticar(senhaOperador, codigoOperador, metodo, caminho).pipe(switchMap(r => of(r.prova)))
+      : of(undefined);
+    const requisicao: Observable<unknown> = autorizado.pipe(switchMap((prova): Observable<unknown> => {
+      switch (this.acao.tipo) {
+        case 'novo': return this.api.criar({ nome, email, senha, ativo }, prova);
+        case 'editar': return this.api.editar(this.acao.conta.id,
+          { nome, email, confirmado, ...(emailAlterado ? { senhaOperador } : {}) }, prova);
+        case 'situacao': return this.api.situacao(this.acao.conta.id, !this.acao.conta.ativo, prova);
+        case 'senha': return this.api.redefinir(this.acao.conta.id, senhaOperador, senha, prova);
+      }
+    }));
+    this.form.controls.codigoOperador.reset();
+    this.form.controls.senhaOperador.reset();
     this.erro = '';
     this.enviando = this.dialog.disableClose = true;
     requisicao.pipe(finalize(() => this.enviando = this.dialog.disableClose = false)).subscribe({

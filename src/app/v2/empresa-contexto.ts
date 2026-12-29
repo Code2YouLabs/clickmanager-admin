@@ -32,6 +32,7 @@ export class EmpresaContexto {
       const empresa = this.rota.snapshot.firstChild;
       return {
         codigoModulo: empresa?.firstChild?.paramMap?.get('modulo') ?? null,
+        usuarioDetalhe: empresa?.firstChild?.data?.['usuarioDetalhe'] === true,
         parametro: empresa?.paramMap.get('empresaId') ?? null,
         pagina: paginasEmpresa.find(pagina => pagina.rota === empresa?.firstChild?.routeConfig?.path?.split('/')[0]) ?? paginasEmpresa[0],
       };
@@ -42,6 +43,8 @@ export class EmpresaContexto {
   readonly ativo = computed(() => this.atual().parametro !== null);
   readonly id = computed(() => idEmpresa(this.atual().parametro));
   readonly codigoModulo = computed(() => this.atual().codigoModulo);
+  readonly usuarioDetalhe = computed(() => this.atual().usuarioDetalhe);
+  readonly nomeUsuario = signal('');
   readonly cabecalhoAcoes = signal<TemplateRef<unknown> | null>(null);
   readonly pagina = computed(() => this.atual().pagina);
   readonly detalhe = toSignal(combineLatest([this.parametros, this.revisao]).pipe(

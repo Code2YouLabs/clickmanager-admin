@@ -1,4 +1,4 @@
-import { HttpContext, HttpParams } from '@angular/common/http';
+import { HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map } from 'rxjs';
 import { ApiService } from '../../services/api.service';
@@ -35,25 +35,46 @@ export interface DetalheUsuario {
   sessoes: string;
 }
 
-export type OperacaoSeguranca = 'HABILITAR' | 'DESABILITAR' | 'REVOGAR_SESSOES' | 'SOLICITAR_RECUPERACAO';
+export type OperacaoSeguranca = 'HABILITAR' | 'DESABILITAR' | 'REVOGAR_SESSOES' | 'SOLICITAR_RECUPERACAO' | 'EXIGIR_TROCA_SENHA' | 'SOLICITAR_VERIFICACAO_EMAIL';
 export type MotivoSeguranca = 'SOLICITACAO_TITULAR' | 'INCIDENTE' | 'REGULARIZACAO' | 'ADMINISTRACAO';
 
+export type ImpedimentoRecuperacao = 'IDENTIDADE_INATIVA' | 'SEM_VINCULO_EMPRESARIAL' |
+  'EMPRESA_INATIVA' | 'SEM_CREDENCIAL_LOCAL' | 'EMAIL_AUSENTE' | 'EMAIL_NAO_VERIFICADO' |
+  'EMAIL_NAO_EXCLUSIVO' | 'CANAL_EMAIL_INDISPONIVEL' |
+  'RECUPERACAO_EM_ANDAMENTO' | 'INTERVALO_RECUPERACAO';
+
+export type EstadoEnvioRecuperacao = 'PENDENTE' | 'PROCESSANDO' | 'FALHA_TEMPORARIA' |
+  'FALHA_DEFINITIVA' | 'INCERTA' | 'ACEITA_SMTP' | 'EXPIRADA' | 'INVALIDADA';
+
 export interface SegurancaUsuario {
+  verificacaoEmail?: {
+    disponivel: boolean;
+    provaVigente: boolean;
+    destinoMascarado: string | null;
+    ultimoEnvio: EstadoEnvioRecuperacao | null;
+  };
   versao: number;
   habilitado: boolean;
   proprietario: boolean;
   metodos: ('SENHA' | 'GOOGLE')[];
   ultimoLogin: string | null;
-  sessoesVigentes: number;
+  sessoesVigentes?: number | null;
   recuperacaoDisponivel: boolean;
+  impedimentosRecuperacao?: ImpedimentoRecuperacao[];
+  ultimoEnvioRecuperacao?: EstadoEnvioRecuperacao;
   desabilitacaoDisponivel?: boolean;
+  emailVerificado?: boolean;
+  canalEmailDisponivel?: boolean;
+  trocaSenhaObrigatoria?: boolean;
+  exigenciaTrocaDisponivel?: boolean;
+  destinoRecuperacaoMascarado?: string;
 }
 
-export type CanalRegularizacao = 'EMAIL_CADASTRADO' | 'USERNAME_CADASTRADO';
-export type AcaoRegularizacao = 'REGISTRAR' | 'APROVAR' | 'EMITIR';
-export type MotivoRegularizacao = 'GOOGLE_LEGADO' | 'COLISAO' | 'SEM_METODO' | 'SEM_CANAL_VERIFICADO';
+export type CanalRegularizacao = 'EMAIL_CADASTRADO' | 'USERNAME_CADASTRADO' | 'NOVO_EMAIL';
+export type AcaoRegularizacao = 'REGISTRAR' | 'APROVAR' | 'EMITIR' | 'CANCELAR';
+export type MotivoRegularizacao = 'GOOGLE_LEGADO' | 'COLISAO' | 'SEM_METODO' | 'SEM_CANAL_VERIFICADO' | 'PERDA_ACESSO_EMAIL';
 export type EstadoRegularizacao = 'DISPONIVEL' | 'REGISTRADO' | 'APROVADO' | 'PROVA_EMITIDA' |
-  'CONCLUIDO' | 'EXPIRADO' | 'BLOQUEADO' | 'NAO_NECESSARIA';
+  'CONCLUIDO' | 'EXPIRADO' | 'BLOQUEADO' | 'NAO_NECESSARIA' | 'CANCELADO';
 export interface RegularizacaoUsuario {
   caso: string | null;
   versao: number;
@@ -62,6 +83,9 @@ export interface RegularizacaoUsuario {
   canais: CanalRegularizacao[];
   acaoDisponivel: AcaoRegularizacao | null;
   expiraEm: string | null;
+  alteracaoEmailDisponivel?: boolean;
+  cancelamentoDisponivel?: boolean;
+  novoEmailProposto?: string;
 }
 
 export interface ComandoRegularizacao {
@@ -75,6 +99,14 @@ export interface ComandoRegularizacao {
   vinculo?: string;
   evidenciaIndependente?: string;
   aprovacao?: string;
+  novoEmail?: string;
+}
+
+export interface EventoSeguranca {
+  tipo: string;
+  ocorreuEm: string;
+  correlacao?: string;
+  estadoEnvio?: EstadoEnvioRecuperacao;
 }
 
 export interface Chamado {
@@ -146,9 +178,9 @@ export class GestaoApi {
     return this.api.get<SegurancaUsuario>(this.rota('usuarios', empresa) + '/' + usuario + '/seguranca', undefined, this.contexto);
   }
 
-  operarSeguranca(empresa: number, usuario: number, versao: number, operacao: OperacaoSeguranca, motivo: MotivoSeguranca) {
+  operarSeguranca(empresa: number, usuario: number, versao: number, operacao: OperacaoSeguranca, motivo: MotivoSeguranca, prova?: string) {
     return this.api.post<{ antes: boolean; depois: boolean; versao: number; correlacao: string }>(
-      this.rota('usuarios', empresa) + '/' + usuario + '/operacoes-seguranca', { versao, operacao, motivo, confirmado: true },
+      this.rota('usuarios', empresa) + '/' + usuario + '/operacoes-seguranca', { versao, operacao, motivo, confirmado: true }, undefined, prova ? new HttpHeaders({ 'X-Admin-Reauth': prova }) : undefined,
     );
   }
 
@@ -157,9 +189,15 @@ export class GestaoApi {
       undefined, this.contexto);
   }
 
-  operarRegularizacao(empresa: number, usuario: number, comando: ComandoRegularizacao) {
+  operarRegularizacao(empresa: number, usuario: number, comando: ComandoRegularizacao, prova?: string) {
     return this.api.post<{ caso: string; estado: EstadoRegularizacao; correlacao: string }>(
-      this.rota('usuarios', empresa) + '/' + usuario + '/regularizacao-assistida', comando);
+      this.rota('usuarios', empresa) + '/' + usuario + '/regularizacao-assistida', comando, undefined,
+      prova ? new HttpHeaders({ 'X-Admin-Reauth': prova }) : undefined);
+  }
+
+  historicoSeguranca(empresa: number, usuario: number, pagina: number) {
+    return this.api.get<EventoSeguranca[]>(this.rota('usuarios', empresa) + '/' + usuario + '/historico-seguranca',
+      new HttpParams({ fromObject: { pagina, limite: 30 } }), this.contexto);
   }
 
   chamado(empresa: number | null, chamado: number) {

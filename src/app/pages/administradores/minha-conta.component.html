@@ -13,6 +13,44 @@
       <p>{{ conta.email }}</p>
     }
   }
+  @if (auth.conta$ | async; as conta) {
+    @if (!obrigatoria && conta.mfaConfigurado) {
+      <mat-card class="cardWithShadow m-b-16">
+        <mat-card-content>
+          <h2>Autenticação em duas etapas</h2>
+          <p>Seu aplicativo autenticador protege operações administrativas.</p>
+          @if (codigosMfa.length) {
+            <h3>Novos códigos de recuperação</h3>
+            <p>Guarde-os agora. Os códigos anteriores foram invalidados.</p>
+            <ul>@for (codigo of codigosMfa; track codigo) { <li><code>{{ codigo }}</code></li> }</ul>
+            <button mat-flat-button type="button" (click)="selecionarMfa(null)">Guardei os códigos</button>
+          } @else if (acaoMfa) {
+            <form class="admin-form" (ngSubmit)="alterarMfa()">
+              <p>{{ acaoMfa === 'rotacionar' ? 'Confirme para substituir o autenticador e encerrar as sessões anteriores.'
+                : 'Confirme para invalidar os códigos de recuperação anteriores e gerar novos códigos.' }}</p>
+              <mat-form-field appearance="outline"><mat-label>Sua senha</mat-label>
+                <input matInput type="password" autocomplete="current-password" name="senhaMfa" [(ngModel)]="senhaMfa" required>
+              </mat-form-field>
+              <p>Use um código novo do autenticador. Se acabou de entrar, aguarde a próxima janela do aplicativo.</p>
+              <mat-form-field appearance="outline"><mat-label>Código do autenticador</mat-label>
+                <input matInput inputmode="numeric" autocomplete="one-time-code" name="codigoMfa" [(ngModel)]="codigoMfa" required>
+              </mat-form-field>
+              @if (erroMfa) { <p role="alert" class="text-error">{{ erroMfa }}</p> }
+              <div class="admin-conta__acoes">
+                <button mat-button type="button" [disabled]="mfaEnviando" (click)="selecionarMfa(null)">Cancelar</button>
+                <button mat-flat-button type="submit" [disabled]="mfaEnviando || !senhaMfa || !codigoMfa">Confirmar</button>
+              </div>
+            </form>
+          } @else {
+            <div class="admin-conta__acoes">
+              <button mat-stroked-button (click)="selecionarMfa('regenerar')">Gerar novos códigos</button>
+              <button mat-stroked-button (click)="selecionarMfa('rotacionar')">Substituir autenticador</button>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  }
   <mat-card class="cardWithShadow">
     <mat-card-content>
       @if (!obrigatoria) { <h2>Alterar senha</h2> }
@@ -20,19 +58,25 @@
       <form class="admin-form" [formGroup]="form" (ngSubmit)="salvar()">
         <mat-form-field appearance="outline">
           <mat-label>Senha atual</mat-label>
-          <input matInput [type]="senhaAtual.visible() ? 'text' : 'password'" autocomplete="current-password" formControlName="senhaAtual" maxlength="256" required>
+          <input matInput [type]="senhaAtual.visible() ? 'text' : 'password'" autocomplete="current-password" formControlName="senhaAtual" required>
           <button matIconSuffix appPasswordVisibility="senha atual" #senhaAtual="passwordVisibility"></button>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Nova senha</mat-label>
-          <input matInput [type]="novaSenha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="novaSenha" maxlength="256" required>
+          <input matInput [type]="novaSenha.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="novaSenha" required>
           <button matIconSuffix appPasswordVisibility="nova senha" #novaSenha="passwordVisibility"></button>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Confirme a nova senha</mat-label>
-          <input matInput [type]="confirmacao.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="confirmacao" maxlength="256" required>
+          <input matInput [type]="confirmacao.visible() ? 'text' : 'password'" autocomplete="new-password" formControlName="confirmacao" required>
           <button matIconSuffix appPasswordVisibility="confirmação da nova senha" #confirmacao="passwordVisibility"></button>
         </mat-form-field>
+        @if (!obrigatoria && auth.exigeReautenticacao) {
+          <p>Use um código novo do autenticador. Se acabou de entrar, aguarde a próxima janela do aplicativo.</p>
+          <mat-form-field appearance="outline"><mat-label>Código do autenticador</mat-label>
+            <input matInput inputmode="numeric" autocomplete="one-time-code" formControlName="codigoOperador">
+          </mat-form-field>
+        }
         @if (erro) { <p class="text-error" role="alert">{{ erro }}</p> }
         <div class="admin-conta__acoes">
           <button mat-flat-button color="primary" type="submit" [disabled]="enviando">Salvar nova senha</button>

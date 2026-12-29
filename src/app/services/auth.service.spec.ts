@@ -111,7 +111,7 @@ describe('AuthService identidade individual', () => {
     estado.limparTokens.and.callFake(() => token = null);
     const rota = jasmine.createSpyObj('Router', ['navigateByUrl']);
     const toasts = jasmine.createSpyObj('ToastrService', ['success', 'error']);
-    const api = jasmine.createSpyObj('AuthApiService', ['login', 'me', 'trocarSenha', 'logout']);
+    const api = jasmine.createSpyObj('AuthApiService', ['login', 'me', 'trocarSenha', 'logout', 'validarMfa', 'configurarMfa', 'confirmarMfa']);
     const servico = new AuthService(api, estado, rota, {} as any, {} as any, toasts);
     api.login.and.returnValue(of({ accessToken: fixtureToken(), conta }));
     api.me.and.returnValue(of(conta));
@@ -135,6 +135,39 @@ describe('AuthService identidade individual', () => {
     api.me.and.returnValue(of({ ...conta, nome: 'Nome atualizado' }));
     servico.carregarConta().subscribe();
     expect(servico.getUsuarioNome()).toBe('Nome atualizado');
+  });
+
+  it('mantém prova MFA restrita apenas em memória e só estabelece sessão após validar o fator', () => {
+    const { servico, api, rota, estado } = montar();
+    const plena = { ...conta, trocaObrigatoria: false, mfaObrigatorio: true, mfaConfigurado: true };
+    const restrita = 'desafio-restrito-sintetico';
+    api.login.and.returnValue(of({ accessToken: restrita, conta: plena, etapa: 'VALIDAR_MFA' }));
+    servico.login(conta.email, 'fixture').subscribe();
+    expect(servico.etapaMfa).toBe('VALIDAR_MFA');
+    expect(estado.salvarTokens).not.toHaveBeenCalled();
+    expect(rota.navigateByUrl).not.toHaveBeenCalled();
+    const accessToken = fixtureToken();
+    api.validarMfa.and.returnValue(of({ accessToken, conta: plena, etapa: 'SESSAO_COMPLETA' }));
+    servico.validarMfa('codigo-sintetico', false).subscribe();
+    expect(api.validarMfa).toHaveBeenCalledOnceWith(restrita, 'codigo-sintetico', false);
+    expect(estado.salvarTokens).toHaveBeenCalledOnceWith(accessToken);
+    expect(servico.etapaMfa).toBeNull();
+    expect(servico.exigeReautenticacao).toBeTrue();
+  });
+
+  it('somente persiste a sessão ao concluir o armazenamento dos códigos de recuperação', () => {
+    const { servico, api, rota, estado } = montar();
+    const plena = { ...conta, trocaObrigatoria: false, mfaObrigatorio: true, mfaConfigurado: true };
+    api.login.and.returnValue(of({ accessToken: 'desafio-sintetico', conta: plena, etapa: 'CONFIGURAR_MFA' }));
+    servico.login(conta.email, 'fixture', true, '/empresas').subscribe();
+    const sessao = { accessToken: fixtureToken(), tokenType: 'Bearer', expiresInMinutes: 15, conta: plena, etapa: 'SESSAO_COMPLETA' as const };
+    api.confirmarMfa.and.returnValue(of({ sessao, codigosRecuperacao: ['codigo-sintetico'] }));
+    servico.confirmarMfa('codigo-de-teste').subscribe();
+    expect(estado.salvarTokens).not.toHaveBeenCalled();
+    expect(rota.navigateByUrl).not.toHaveBeenCalled();
+    servico.concluirMfa(sessao);
+    expect(estado.salvarTokens).toHaveBeenCalledOnceWith(sessao.accessToken);
+    expect(rota.navigateByUrl).toHaveBeenCalledOnceWith('/empresas');
   });
 
   it('limpa a sessão após confirmar logout no servidor e preserva-a em falha de rede', () => {
